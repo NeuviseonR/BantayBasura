@@ -71,7 +71,12 @@ class ResidentTicketController extends Controller
         $reports = $user->wasteReports()->latest()->get();
         $appealViolation = null;
         if ($request->filled('violation')) {
-            $appealViolation = \App\Models\VolunteerViolation::query()->where('volunteer_id', $user->id)->whereKey($request->integer('violation'))->firstOrFail();
+            $appealViolation = \App\Models\VolunteerViolation::query()
+                ->where('volunteer_id', $user->id)
+                ->where('status', 'recorded')
+                ->whereKey($request->integer('violation'))
+                ->whereDoesntHave('supportTicket')
+                ->firstOrFail();
         }
 
         return view('tickets.create', [
@@ -115,9 +120,14 @@ class ResidentTicketController extends Controller
         }
 
         if (!empty($data['volunteer_violation_id'])) {
-            $ownsViolation = \App\Models\VolunteerViolation::query()->where('volunteer_id', $user->id)->whereKey($data['volunteer_violation_id'])->exists();
-            if (!$ownsViolation || $user->role !== 'volunteer') {
-                throw ValidationException::withMessages(['volunteer_violation_id' => 'You can only appeal one of your own volunteer penalties.']);
+            $appealableViolation = \App\Models\VolunteerViolation::query()
+                ->where('volunteer_id', $user->id)
+                ->where('status', 'recorded')
+                ->whereKey($data['volunteer_violation_id'])
+                ->whereDoesntHave('supportTicket')
+                ->exists();
+            if (!$appealableViolation) {
+                throw ValidationException::withMessages(['volunteer_violation_id' => 'This penalty is not available for appeal, has already been appealed, or does not belong to you.']);
             }
             if ($data['category'] !== 'volunteer_point_dispute') {
                 throw ValidationException::withMessages(['category' => 'Choose the Volunteer Points / Penalty Appeal category for this appeal.']);

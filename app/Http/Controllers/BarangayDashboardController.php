@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\CleanupDrive;
 use App\Models\CleanupDriveRegistration;
-use App\Models\VolunteerApplication;
 use App\Models\WasteReport;
 use Illuminate\Support\Facades\Auth;
 
@@ -53,11 +52,6 @@ class BarangayDashboardController extends Controller
             ->where('start_at', '<=', $next30Days)
             ->count();
 
-        $pendingApplications = VolunteerApplication::query()
-            ->where('status', 'pending')
-            ->whereHas('user', fn ($query) => $query->where('barangay_id', $barangayId))
-            ->count();
-
         $upcomingParticipants = CleanupDriveRegistration::query()
             ->whereNotIn('attendance_status', ['cancelled'])
             ->whereHas('drive', fn ($query) => $query
@@ -69,6 +63,7 @@ class BarangayDashboardController extends Controller
 
         $evidenceAwaitingReview = CleanupDriveRegistration::query()
             ->whereNull('verified_at')
+            ->where('attendance_status', 'awaiting_verification')
             ->whereNotIn('attendance_status', ['cancelled'])
             ->whereHas('evidence')
             ->whereHas('drive', fn ($query) => $query
@@ -93,14 +88,6 @@ class BarangayDashboardController extends Controller
                 'tone' => 'blue',
                 'note' => 'Verified reports being addressed',
                 'href' => route('barangay-reports'),
-            ],
-            [
-                'label' => 'Volunteer Applications',
-                'value' => $pendingApplications,
-                'icon' => 'fa-regular fa-id-card',
-                'tone' => 'amber',
-                'note' => 'Waiting for your review',
-                'href' => route('barangay-volunteers'),
             ],
             [
                 'label' => 'Evidence to Review',
@@ -169,7 +156,6 @@ class BarangayDashboardController extends Controller
             'recentReports' => $recentReports,
             'upcomingDrives' => $upcomingDrives,
             'upcomingParticipants' => $upcomingParticipants,
-            'pendingApplications' => $pendingApplications,
             'evidenceAwaitingReview' => $evidenceAwaitingReview,
         ]);
     }

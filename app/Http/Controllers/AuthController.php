@@ -18,6 +18,9 @@ class AuthController extends Controller
     public function showLogin()
     {
         if (Auth::check()) {
+            if ((Auth::user()->isResident() || Auth::user()->isVolunteer()) && ! Auth::user()->hasVerifiedEmail()) {
+                return redirect()->route('verification.notice');
+            }
             return $this->dashboardRedirect(Auth::user());
         }
 
@@ -38,6 +41,12 @@ class AuthController extends Controller
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
             $request->session()->regenerate();
 
+            if (Auth::user()->isResident() || Auth::user()->isVolunteer()) {
+                return Auth::user()->hasVerifiedEmail()
+                    ? $this->dashboardRedirect(Auth::user())
+                    : redirect()->route('verification.notice');
+            }
+
             return $this->dashboardRedirect(Auth::user());
         }
 
@@ -48,7 +57,19 @@ class AuthController extends Controller
 
     private function dashboardRedirect($user)
     {
-        return redirect()->route(in_array($user->role, ['leader', 'barangay_leader', 'admin'], true) ? 'barangay-dash' : 'user-dash');
+        if (in_array($user->role, ['resident', 'volunteer'], true) && ! $user->hasVerifiedEmail()) {
+            return redirect()->route('verification.notice');
+        }
+
+        if ($user->role === 'account_manager') {
+            return redirect()->route('account-manager.dashboard');
+        }
+
+        if ($user->role === 'admin') {
+            return redirect()->route('administrator.preview', ['section' => 'dashboard']);
+        }
+
+        return redirect()->route(in_array($user->role, ['leader', 'barangay_leader'], true) ? 'barangay-dash' : 'user-dash');
     }
 
     public function register(Request $request)
@@ -99,8 +120,7 @@ class AuthController extends Controller
 
         Auth::login($user);
         $request->session()->regenerate();
-
-        return redirect()->route('user-dash');
+        return redirect()->route('verification.notice')->with('status', 'verification-code-sent');
     }
 
     public function logout(Request $request)

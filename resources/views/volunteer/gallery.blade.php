@@ -43,17 +43,15 @@
         <main class="dashboard-content volunteer-page"><a class="back-link" href="{{ route('volunteer.history') }}">←
                 Participation History</a>
             <h1>{{ $drive->title }} — Gallery</h1>
-            <p class="page-sub">Submitted evidence from registered participants. Photos are shown for attendance
-                documentation.</p>
+            <p class="page-sub">Your submitted attendance photos for this cleanup drive. Other volunteers’ private evidence is not visible here.</p>
             <div class="evidence-gallery">
                 @forelse($evidence as $item)
-                    <figure><img src="{{ Storage::disk('public')->url($item->photo_path) }}"
-                            alt="Volunteer attendance evidence">
-                        <figcaption>{{ $item->registration->volunteer->name }} ·
-                            {{ $item->uploaded_at->format('M d, Y') }}</figcaption>
-                </figure>@empty<div class="empty-state"><i class="fa-regular fa-images"></i>
+                    <figure><img src="{{ route('volunteer.evidence.photo', $item) }}"
+                            alt="Your attendance evidence" loading="lazy">
+                        <figcaption>Your submission · {{ $item->uploaded_at->format('M d, Y · g:i A') }}</figcaption>
+                    </figure>@empty<div class="empty-state"><i class="fa-regular fa-images"></i>
                         <h3>No photos submitted</h3>
-                        <p>No attendance photos have been uploaded for this drive.</p>
+                        <p>You have not submitted photo evidence for this drive. If you verified using the attendance code, no photo gallery is needed.</p>
                     </div>
                 @endforelse
             </div>

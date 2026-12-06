@@ -108,10 +108,12 @@
                                     <td class="negative">-{{ $v->points_deducted }}</td>
                                     <td>{{ ucfirst($v->status) }}</td>
                                     <td>
-                                        @if ($v->status === 'appealed')
+                                        @if ($v->supportTicket)
                                             <span class="muted">Appeal submitted</span>
-                                        @else
+                                        @elseif ($v->status === 'recorded')
                                             <a class="btn secondary small" href="{{ route('user-tickets.create', ['violation' => $v->id]) }}">Appeal deduction</a>
+                                        @else
+                                            <span class="muted">{{ ucfirst(str_replace('_', ' ', $v->status)) }}</span>
                                         @endif
                                     </td>
                             </tr>@empty<tr>

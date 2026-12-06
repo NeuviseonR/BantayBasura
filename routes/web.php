@@ -11,6 +11,11 @@ use App\Http\Controllers\BarangayDashboardController;
 use App\Http\Controllers\BarangayOverviewController;
 use App\Http\Controllers\BarangayReportController;
 use App\Http\Controllers\ResidentTicketController;
+use App\Http\Controllers\AccountManagerVolunteerApplicationController;
+use App\Http\Controllers\AccountManagerDashboardController;
+use App\Http\Controllers\AccountManagerVerificationController;
+use App\Http\Controllers\EmailVerificationController;
+use App\Http\Controllers\ResidentAccountVerificationController;
 
 /*
 |--------------------------------------------------------------------------
@@ -33,6 +38,15 @@ Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:6,
 Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:10,1')->name('register');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
+// Email verification is required before resident and volunteer workspace access.
+Route::middleware('auth')->group(function () {
+    Route::get('/email/verify', [EmailVerificationController::class, 'notice'])->name('verification.notice');
+    Route::post('/email/verify', [EmailVerificationController::class, 'verify'])
+        ->middleware('throttle:6,1')->name('verification.verify');
+    Route::post('/email/verification-notification', [EmailVerificationController::class, 'resend'])
+        ->middleware('throttle:3,1')->name('verification.send');
+});
+
 // Forgot / reset password (these route names are required by Laravel's reset email)
 Route::get('/forgot-password', [PasswordResetController::class, 'showForgot'])->name('password.request');
 Route::post('/forgot-password', [PasswordResetController::class, 'sendLink'])->middleware('throttle:6,1')->name('password.email');
@@ -40,16 +54,15 @@ Route::get('/reset-password/{token}', [PasswordResetController::class, 'showRese
 Route::post('/reset-password', [PasswordResetController::class, 'reset'])->name('password.update');
 
 
-//when you logout n stuff
-Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
-
 /*
 |--------------------------------------------------------------------------
 | Resident pages (must be logged in)
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth', 'resident.volunteer'])->group(function () {
+Route::middleware(['auth', 'verified', 'resident.volunteer'])->group(function () {
     Route::get('/user-dash', [\App\Http\Controllers\ResidentDashboardController::class, 'index'])->name('user-dash');
+    Route::get('/user-account-verification', [ResidentAccountVerificationController::class, 'index'])->name('user-account-verification');
+    Route::post('/user-account-verification/{verificationCase}/response', [ResidentAccountVerificationController::class, 'respond'])->whereNumber('verificationCase')->name('user-account-verification.respond');
 
     // Resident and volunteer reporting pages.
     Route::get('/user-report', [WasteReportController::class, 'create'])->name('user-report');
@@ -72,6 +85,7 @@ Route::middleware(['auth', 'resident.volunteer'])->group(function () {
     Route::get('/volunteer/participation-history', [VolunteerController::class, 'history'])->name('volunteer.history');
     Route::get('/volunteer/cleanup-drives/{drive}/gallery', [VolunteerController::class, 'gallery'])->name('volunteer.gallery');
     Route::get('/volunteer/log', [VolunteerController::class, 'log'])->name('volunteer.log');
+    Route::get('/volunteer/evidence/{evidence}/photo', [VolunteerController::class, 'evidencePhoto'])->whereNumber('evidence')->name('volunteer.evidence.photo');
 
     // Resident and volunteer support tickets.
     Route::get('/user-tickets', [ResidentTicketController::class, 'index'])->name('user-tickets.index');
@@ -109,9 +123,6 @@ Route::middleware('auth')->group(function () {
     Route::post('/barangay-activities/{drive}/attendance-code', [CleanupDriveLeaderController::class, 'regenerate'])->name('barangay-activities-db.code');
     Route::post('/barangay-activities/registrations/{registration}/verify-photo', [CleanupDriveLeaderController::class, 'verifyPhoto'])->name('barangay-activities-db.verify-photo');
     Route::get('/barangay-activities/{drive}', [CleanupDriveLeaderController::class, 'show'])->name('barangay-activities-db.show');
-    Route::get('/barangay-volunteers', [VolunteerController::class, 'reviewApplications'])->name('barangay-volunteers');
-    Route::post('/barangay-volunteers/{application}/review', [VolunteerController::class, 'review'])->name('barangay.volunteer-review');
-    Route::get('/barangay-volunteers/{application}/id/{side}', [VolunteerController::class, 'idDocument'])->name('barangay.volunteer-id');
     Route::get('/barangay-overview', [BarangayOverviewController::class, 'index'])->name('barangay-overview');
     Route::view('/barangay-messages', 'barangay-messages')->name('barangay-messages');
     Route::view('/barangay-profile', 'barangay-profile')->name('barangay-profile');
@@ -119,27 +130,67 @@ Route::middleware('auth')->group(function () {
 
 /*
 |--------------------------------------------------------------------------
-| Staff dashboard prototypes (static sample data; no database integration)
+| Account & Support Manager — volunteer application review
 |--------------------------------------------------------------------------
 */
-Route::middleware('auth')->group(function () {
-    Route::get('/account-manager/{section?}', function (?string $section = 'dashboard') {
-        $titles = [
-            'dashboard' => 'Overview', 'accounts' => 'Account Review', 'applications' => 'Role Applications',
-            'volunteers' => 'Volunteer Directory', 'points' => 'Points & Appeals', 'tickets' => 'Ticket Center',
-            'activity' => 'Suspicious Activity', 'audit' => 'Audit Log',
-        ];
-        abort_unless(array_key_exists($section, $titles), 404);
-        return view('staff.console', ['actor' => 'manager', 'section' => $section, 'pageTitle' => $titles[$section]]);
-    })->where('section', '[a-z-]+')->name('account-manager.preview');
+Route::middleware(['auth', 'account.manager'])->prefix('account-manager')->name('account-manager.')->group(function () {
+    Route::get('/dashboard', [AccountManagerDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/verification', [AccountManagerVerificationController::class, 'index'])->name('verification');
+    Route::post('/verification', [AccountManagerVerificationController::class, 'store'])->name('verification.store');
+    Route::get('/verification/{verificationCase}', [AccountManagerVerificationController::class, 'show'])->whereNumber('verificationCase')->name('verification.show');
+    Route::post('/verification/{verificationCase}/decision', [AccountManagerVerificationController::class, 'update'])->whereNumber('verificationCase')->name('verification.update');
+    Route::get('/applications', [AccountManagerVolunteerApplicationController::class, 'index'])->name('applications');
+    Route::get('/applications/{application}', [AccountManagerVolunteerApplicationController::class, 'show'])->whereNumber('application')->name('applications.show');
+    Route::get('/applications/{application}/id/{side}', [AccountManagerVolunteerApplicationController::class, 'idDocument'])->whereNumber('application')->where('side', 'front|back')->name('applications.id');
+    Route::post('/applications/{application}/review', [AccountManagerVolunteerApplicationController::class, 'review'])->whereNumber('application')->name('applications.review');
+});
 
+/*
+|--------------------------------------------------------------------------
+| Staff dashboard prototypes (non-application sections remain sample data)
+|--------------------------------------------------------------------------
+*/
+Route::middleware(['auth', 'account.manager'])->group(function () {
+    Route::get('/account-manager/{section?}', function (?string $section = 'dashboard') {
+        if ($section === 'applications') {
+            return redirect()->route('account-manager.applications');
+        }
+        if ($section === 'accounts') {
+            return redirect()->route('account-manager.verification');
+        }
+
+        $sections = ['dashboard', 'accounts', 'volunteers', 'points', 'tickets', 'activity', 'audit'];
+        abort_unless(in_array($section, $sections, true), 404);
+
+        $titles = [
+            'dashboard' => 'Overview', 'accounts' => 'Account Review', 'volunteers' => 'Volunteer Directory',
+            'points' => 'Points & Appeals', 'tickets' => 'Ticket Center', 'activity' => 'Suspicious Activity',
+            'audit' => 'Audit Log',
+        ];
+
+        return view('staff.manager.' . $section, [
+            'actor' => 'manager',
+            'section' => $section,
+            'pageTitle' => $titles[$section],
+        ]);
+    })->where('section', '[a-z-]+')->name('account-manager.preview');
+});
+
+Route::middleware(['auth', 'administrator'])->group(function () {
     Route::get('/administrator/{section?}', function (?string $section = 'dashboard') {
+        $sections = ['dashboard', 'managers', 'users', 'enforcement', 'appeals', 'audit', 'settings'];
+        abort_unless(in_array($section, $sections, true), 404);
+
         $titles = [
             'dashboard' => 'Overview', 'managers' => 'Manager Accounts', 'users' => 'User Directory',
             'enforcement' => 'Enforcement', 'appeals' => 'Ban Appeals', 'audit' => 'System Audit',
             'settings' => 'Platform Settings',
         ];
-        abort_unless(array_key_exists($section, $titles), 404);
-        return view('staff.console', ['actor' => 'administrator', 'section' => $section, 'pageTitle' => $titles[$section]]);
+
+        return view('staff.administrator.' . $section, [
+            'actor' => 'administrator',
+            'section' => $section,
+            'pageTitle' => $titles[$section],
+        ]);
     })->where('section', '[a-z-]+')->name('administrator.preview');
 });

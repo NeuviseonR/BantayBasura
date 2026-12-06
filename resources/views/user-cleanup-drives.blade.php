@@ -67,9 +67,11 @@
                             registration.</p>
                         @if ($application && $application->status === 'pending')
                             <span class="status pending">Application pending review</span>
+                            <p class="muted">Submitted {{ $application->created_at->format('M d, Y') }}. The Account & Support Manager will review your information and identification documents.</p>
                         @elseif($application && $application->status === 'rejected')
-                            <p class="muted">Your previous application was declined. You may submit a new application.
-                        </p><a class="btn primary" href="{{ route('volunteer.apply') }}">Apply again</a>@else<a
+                            <p class="muted">Your previous application was declined. You may submit a new application after reviewing the feedback below.</p>
+                            @if ($application->review_notes)<p class="application-feedback"><strong>Review feedback:</strong> {{ $application->review_notes }}</p>@endif
+                            <a class="btn primary" href="{{ route('volunteer.apply') }}">Apply again</a>@else<a
                                 class="btn primary" href="{{ route('volunteer.apply') }}">Register as volunteer</a>
                         @endif
                     </div>

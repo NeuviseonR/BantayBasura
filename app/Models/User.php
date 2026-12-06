@@ -6,9 +6,10 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Notifications\Notifiable;
 
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail
 {
     use HasFactory, Notifiable;
 
@@ -34,6 +35,11 @@ class User extends Authenticatable
     public function volunteerApplications(): HasMany
     {
         return $this->hasMany(VolunteerApplication::class);
+    }
+
+    public function accountVerificationCases(): HasMany
+    {
+        return $this->hasMany(AccountVerificationCase::class);
     }
     public function cleanupRegistrations(): HasMany
     {

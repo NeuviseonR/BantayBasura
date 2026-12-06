@@ -41,6 +41,9 @@
                 <li class="nav-item {{ request()->routeIs('user-tickets.*', 'user-messages') ? 'active' : '' }}">
                     <a href="{{ route('user-tickets.index') }}"><i class="fa-solid fa-ticket"></i> Support Tickets</a>
                 </li>
+                <li class="nav-item {{ request()->routeIs('user-account-verification*') ? 'active' : '' }}">
+                    <a href="{{ route('user-account-verification') }}"><i class="fa-solid fa-user-shield"></i> Account Reviews</a>
+                </li>
                 <li class="nav-item {{ request()->routeIs('user-profile') ? 'active' : '' }}">
                     <a href="{{ route('user-profile') }}"><i class="fa-regular fa-user"></i> Profile</a>
                 </li>

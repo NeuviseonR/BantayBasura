@@ -110,7 +110,7 @@
                                         of {{ $drive->slots }} slots</strong><small>{{ $drive->description }}</small>
                                 </div>
                             </div>
-                            <div class="pa-actions"><button type="button" class="pa-btn pa-outline pa-participants"
+                            <div class="pa-actions"><a class="pa-btn pa-outline" href="{{ route('barangay-activities-db.show', $drive) }}"><i class="fa-solid fa-clipboard-check"></i> Attendance review</a><button type="button" class="pa-btn pa-outline pa-participants"
                                     data-participants='@json($participants)'
                                     data-drive-title="{{ $drive->title }}" data-drive-id="{{ $drive->id }}"
                                     data-can-edit="{{ $canEdit ? '1' : '0' }}"><i class="fa-solid fa-users"></i> Manage

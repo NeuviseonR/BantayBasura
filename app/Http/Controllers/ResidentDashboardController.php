@@ -19,6 +19,8 @@ class ResidentDashboardController extends Controller
         ];
 
         $recentReports = (clone $reports)->latest()->limit(3)->get();
+        $accountReviewNeedsResponse = $user->accountVerificationCases()
+            ->where('status', 'needs_information')->latest()->exists();
 
         $driveQuery = CleanupDrive::query()
             ->with('organizer')
@@ -36,6 +38,6 @@ class ResidentDashboardController extends Controller
 
         $upcomingDrives = $driveQuery->get();
 
-        return view('user-dash', compact('reportStats', 'recentReports', 'upcomingDrives'));
+        return view('user-dash', compact('reportStats', 'recentReports', 'upcomingDrives', 'accountReviewNeedsResponse'));
     }
 }

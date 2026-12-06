@@ -69,6 +69,13 @@
                     <div class="dash-tab">Collection Schedule</div>
                 </a>
             </div>
+            @if (!empty($accountReviewNeedsResponse))
+                <section style="display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 18px;padding:15px 17px;border:1px solid #f0d8b8;border-radius:12px;background:#fff8ef;color:#604b2e">
+                    <div><strong style="display:block;font-size:13px">Additional account information requested</strong><span style="font-size:11px;line-height:1.5">The Bantay Basura team needs more information for an account review. Your normal resident access remains available.</span></div>
+                    <a href="{{ route('user-account-verification') }}" style="flex-shrink:0;padding:10px 12px;border-radius:8px;background:#1e3a17;color:#fff;text-decoration:none;font-size:11px;font-weight:700">Respond now</a>
+                </section>
+            @endif
+
             <!-- Hero Callout Banner -->
             <section class="hero-banner">
                 <i class="fa-solid fa-leaf hero-leaf-overlay"></i>

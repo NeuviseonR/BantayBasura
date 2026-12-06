@@ -39,8 +39,7 @@
         <main class="dashboard-content volunteer-page"><a class="back-link" href="{{ route('user-cleanup-drives') }}"><i
                     class="fa-solid fa-arrow-left"></i> Back to cleanup drives</a>
             <h1>Register as a Volunteer</h1>
-            <p class="page-sub">Provide the details below. Your application will be reviewed before volunteer privileges
-                are activated.</p>
+            <p class="page-sub">Provide the details below. Your application and identification documents will be reviewed by the Account & Support Manager before volunteer privileges are activated.</p>
             @if ($errors->any())
                 <div class="notice error">Please check the fields marked below. {{ $errors->first() }}</div>
             @endif
@@ -90,7 +89,7 @@
                             required></label></div>
                 <div class="consent"><label><input type="checkbox" name="terms" value="1" required> I will follow
                         event safety instructions and volunteer guidelines.</label><label><input type="checkbox"
-                            name="privacy" value="1" required> I consent to the barangay using these details for
+                            name="privacy" value="1" required> I consent to Bantay Basura staff using these details for
                         volunteer verification.</label></div>
                 <div class="form-actions"><a class="btn secondary"
                         href="{{ route('user-cleanup-drives') }}">Cancel</a><button class="btn primary"

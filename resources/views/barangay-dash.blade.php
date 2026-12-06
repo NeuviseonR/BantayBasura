@@ -148,14 +148,6 @@
             <div class="pd-volunteer-metrics pd-dashboard-participation">
                 <div><strong>{{ number_format($upcomingParticipants) }}</strong><span>Unique volunteers registered for upcoming drives</span></div>
             </div>
-            <div class="pd-action-note {{ $pendingApplications > 0 ? 'attention' : '' }}">
-                <span class="pd-action-icon"><i class="fa-regular fa-id-card"></i></span>
-                <div>
-                    <strong>{{ number_format($pendingApplications) }} volunteer {{ \Illuminate\Support\Str::plural('application', $pendingApplications) }} awaiting review</strong>
-                    <p>Review new volunteer applications from residents.</p>
-                </div>
-                <a href="{{ route('barangay-volunteers') }}" aria-label="Review volunteer applications"><i class="fa-solid fa-arrow-right"></i></a>
-            </div>
             <div class="pd-action-note {{ $evidenceAwaitingReview > 0 ? 'attention' : '' }}">
                 <span class="pd-action-icon"><i class="fa-regular fa-images"></i></span>
                 <div>
