@@ -13,7 +13,7 @@ class CleanupDriveLeaderController extends Controller
 {
     private function check(): void
     {
-        abort_unless(in_array(Auth::user()->role, ['leader', 'admin', 'purok_leader', 'official'], true), 403);
+        abort_unless(in_array(Auth::user()->role, ['leader', 'admin', 'barangay_leader', 'official'], true), 403);
     }
 
     private function canManage(CleanupDrive $drive): bool
@@ -58,7 +58,7 @@ class CleanupDriveLeaderController extends Controller
                 ];
             })->values();
         }
-        return view('purok.activities-db', compact('drives'));
+        return view('barangay.activities-db', compact('drives'));
     }
 
     public function store(Request $request)
@@ -77,7 +77,7 @@ class CleanupDriveLeaderController extends Controller
         $data['attendance_code_hash'] = Hash::make($code);
         $data['status'] = 'scheduled';
         CleanupDrive::create($data);
-        return redirect()->route('purok-activities-db')->with('generated_code', $code)->with('notice', 'Cleanup drive created. Keep the attendance code safe; it is shown only once.');
+        return redirect()->route('barangay-activities-db')->with('generated_code', $code)->with('notice', 'Cleanup drive created. Keep the attendance code safe; it is shown only once.');
     }
 
     public function update(Request $request, CleanupDrive $drive)
@@ -140,6 +140,6 @@ class CleanupDriveLeaderController extends Controller
     {
         $this->check();
         abort_unless($this->canManage($drive), 403);
-        return redirect()->route('purok-activities-db')->with('notice', 'Participant management is now available from the Cleanup Activities list.');
+        return redirect()->route('barangay-activities-db')->with('notice', 'Participant management is now available from the Cleanup Activities list.');
     }
 }

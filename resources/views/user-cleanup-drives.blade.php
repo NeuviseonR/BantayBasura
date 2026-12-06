@@ -108,7 +108,7 @@
                         @endif
                 </article>@empty<div class="empty-state"><i class="fa-solid fa-calendar-xmark"></i>
                         <h3>No cleanup drives scheduled</h3>
-                        <p>New events will appear here when your Purok Leader posts them.</p>
+                        <p>New events will appear here when your Barangay Leader posts them.</p>
                     </div>
                 @endforelse
             </div>

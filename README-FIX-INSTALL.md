@@ -98,12 +98,12 @@ Then test these flows manually with separate resident and volunteer accounts:
 ## Scope boundaries
 
 - The Collection Schedule page was deliberately left unchanged.
-- Purok Leader Blade pages, routes, and `CleanupDriveLeaderController` were deliberately left unchanged.
+- Barangay Leader Blade pages, routes, and `CleanupDriveLeaderController` were deliberately left unchanged.
 - Legacy zone database columns and old values remain for compatibility with those untouched areas. New resident signups and new resident waste reports no longer use the zone field.
 - Staff-side ticket handling screens are not implemented by this resident/volunteer patch.
 
 ## Remaining boundaries to be aware of
 
-- The volunteer gallery route now checks that the viewer has a non-cancelled registration for that drive. However, evidence files are still stored on the public disk because the untouched Purok Leader drive-details page directly links to public storage URLs. Making the underlying files private would require updating that leader page and its image-serving route, which this patch intentionally does not do.
+- The volunteer gallery route now checks that the viewer has a non-cancelled registration for that drive. However, evidence files are still stored on the public disk because the untouched Barangay Leader drive-details page directly links to public storage URLs. Making the underlying files private would require updating that leader page and its image-serving route, which this patch intentionally does not do.
 - The resident/volunteer appeal creates a linked support ticket and marks the violation as appealed. The Account & Support Manager's staff-side ticket response/review console is not part of this patch, so a staff workflow still needs to be connected before staff can process and reply to these tickets through a dedicated interface.
 - The Google Maps key is no longer hardcoded. The map will not load until a valid replacement key is configured in `.env`.

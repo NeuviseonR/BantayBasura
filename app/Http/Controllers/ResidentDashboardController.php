@@ -14,7 +14,7 @@ class ResidentDashboardController extends Controller
 
         $reportStats = [
             'total' => (clone $reports)->count(),
-            'pending' => (clone $reports)->whereIn('status', ['pending', 'verified'])->count(),
+            'pending' => (clone $reports)->whereIn('status', ['pending', 'verified', 'in_progress', 'needs_information'])->count(),
             'resolved' => (clone $reports)->where('status', 'resolved')->count(),
         ];
 

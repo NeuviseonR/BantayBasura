@@ -7,6 +7,9 @@ use App\Http\Controllers\WasteReportController;
 use App\Http\Controllers\WasteReportHistoryController;
 use App\Http\Controllers\VolunteerController;
 use App\Http\Controllers\CleanupDriveLeaderController;
+use App\Http\Controllers\BarangayDashboardController;
+use App\Http\Controllers\BarangayOverviewController;
+use App\Http\Controllers\BarangayReportController;
 use App\Http\Controllers\ResidentTicketController;
 
 /*
@@ -54,6 +57,8 @@ Route::middleware(['auth', 'resident.volunteer'])->group(function () {
         ->middleware('throttle:10,1')
         ->name('user-report.store');
     Route::get('/user-my-reports', [WasteReportHistoryController::class, 'index'])->name('user-my-reports');
+    Route::post('/user-my-reports/{report}/updates', [WasteReportHistoryController::class, 'addUpdate'])->middleware('throttle:10,1')->whereNumber('report')->name('user-my-reports.update');
+    Route::post('/user-my-reports/{report}/withdraw', [WasteReportHistoryController::class, 'withdraw'])->middleware('throttle:5,1')->whereNumber('report')->name('user-my-reports.withdraw');
     Route::view('/user-collection-schedule', 'user-collection-schedule')->name('user-collection-schedule');
     Route::get('/user-cleanup-drives', [VolunteerController::class, 'drives'])->name('user-cleanup-drives');
 
@@ -85,26 +90,31 @@ Route::middleware(['auth', 'resident.volunteer'])->group(function () {
 
 /*
 |--------------------------------------------------------------------------
-| Purok Leader pages
+| Barangay Leader pages
 |--------------------------------------------------------------------------
 */
 Route::middleware('auth')->group(function () {
-    Route::view('/purok-dash', 'purok-dash')->name('purok-dash');
-    Route::view('/purok-reports', 'purok-reports')->name('purok-reports');
-    Route::get('/purok-activities', [CleanupDriveLeaderController::class, 'index'])->name('purok-activities-db');
-    Route::post('/purok-activities', [CleanupDriveLeaderController::class, 'store'])->name('purok-activities-db.store');
-    Route::put('/purok-activities/{drive}', [CleanupDriveLeaderController::class, 'update'])->name('purok-activities-db.update');
-    Route::post('/purok-activities/{drive}/cancel', [CleanupDriveLeaderController::class, 'cancel'])->name('purok-activities-db.cancel');
-    Route::put('/purok-activities/participants/{registration}', [CleanupDriveLeaderController::class, 'updateParticipant'])->name('purok-activities-db.participant.update');
-    Route::post('/purok-activities/{drive}/attendance-code', [CleanupDriveLeaderController::class, 'regenerate'])->name('purok-activities-db.code');
-    Route::post('/purok-activities/registrations/{registration}/verify-photo', [CleanupDriveLeaderController::class, 'verifyPhoto'])->name('purok-activities-db.verify-photo');
-    Route::get('/purok-activities/{drive}', [CleanupDriveLeaderController::class, 'show'])->name('purok-activities-db.show');
-    Route::get('/purok-volunteers', [VolunteerController::class, 'reviewApplications'])->name('purok-volunteers');
-    Route::post('/purok-volunteers/{application}/review', [VolunteerController::class, 'review'])->name('purok.volunteer-review');
-    Route::get('/purok-volunteers/{application}/id/{side}', [VolunteerController::class, 'idDocument'])->name('purok.volunteer-id');
-    Route::view('/purok-overview', 'purok-overview')->name('purok-overview');
-    Route::view('/purok-messages', 'purok-messages')->name('purok-messages');
-    Route::view('/purok-profile', 'purok-profile')->name('purok-profile');
+    Route::get('/barangay-dash', [BarangayDashboardController::class, 'index'])->name('barangay-dash');
+    Route::middleware('leader')->group(function () {
+        Route::get('/barangay-reports', [BarangayReportController::class, 'index'])->name('barangay-reports');
+        Route::get('/barangay-reports/export', [BarangayReportController::class, 'export'])->name('barangay-reports.export');
+        Route::get('/barangay-reports/{report}', [BarangayReportController::class, 'show'])->whereNumber('report')->name('barangay-reports.show');
+        Route::put('/barangay-reports/{report}/status', [BarangayReportController::class, 'updateStatus'])->whereNumber('report')->name('barangay-reports.status');
+    });
+    Route::get('/barangay-activities', [CleanupDriveLeaderController::class, 'index'])->name('barangay-activities-db');
+    Route::post('/barangay-activities', [CleanupDriveLeaderController::class, 'store'])->name('barangay-activities-db.store');
+    Route::put('/barangay-activities/{drive}', [CleanupDriveLeaderController::class, 'update'])->name('barangay-activities-db.update');
+    Route::post('/barangay-activities/{drive}/cancel', [CleanupDriveLeaderController::class, 'cancel'])->name('barangay-activities-db.cancel');
+    Route::put('/barangay-activities/participants/{registration}', [CleanupDriveLeaderController::class, 'updateParticipant'])->name('barangay-activities-db.participant.update');
+    Route::post('/barangay-activities/{drive}/attendance-code', [CleanupDriveLeaderController::class, 'regenerate'])->name('barangay-activities-db.code');
+    Route::post('/barangay-activities/registrations/{registration}/verify-photo', [CleanupDriveLeaderController::class, 'verifyPhoto'])->name('barangay-activities-db.verify-photo');
+    Route::get('/barangay-activities/{drive}', [CleanupDriveLeaderController::class, 'show'])->name('barangay-activities-db.show');
+    Route::get('/barangay-volunteers', [VolunteerController::class, 'reviewApplications'])->name('barangay-volunteers');
+    Route::post('/barangay-volunteers/{application}/review', [VolunteerController::class, 'review'])->name('barangay.volunteer-review');
+    Route::get('/barangay-volunteers/{application}/id/{side}', [VolunteerController::class, 'idDocument'])->name('barangay.volunteer-id');
+    Route::get('/barangay-overview', [BarangayOverviewController::class, 'index'])->name('barangay-overview');
+    Route::view('/barangay-messages', 'barangay-messages')->name('barangay-messages');
+    Route::view('/barangay-profile', 'barangay-profile')->name('barangay-profile');
 });
 
 /*

@@ -5,7 +5,7 @@
     $managerNav = [
         ['dashboard', 'Manager Dashboard', 'fa-gauge-high'],
         ['accounts', 'New Account Verification', 'fa-user-check', '4'],
-        ['applications', 'Volunteer & Purok Leader Applications', 'fa-id-card', '6'],
+        ['applications', 'Volunteer & Barangay Leader Applications', 'fa-id-card', '6'],
         ['volunteers', 'Volunteer Records & Points', 'fa-people-group'],
         ['points', 'Volunteer Point Disputes & Appeals', 'fa-scale-balanced', '3'],
         ['tickets', 'Resident & Volunteer Support Tickets', 'fa-ticket', '8'],
@@ -57,7 +57,7 @@
         </nav>
         <div class="staff-sidebar-bottom">
             <div class="staff-prototype-note"><i class="fa-solid fa-flask"></i><span><strong>Prototype mode</strong><small>Sample data · Not connected</small></span></div>
-            <a href="{{ route('purok-dash') }}" class="staff-back-link"><i class="fa-solid fa-arrow-left"></i> Purok Leader preview</a>
+            <a href="{{ route('barangay-dash') }}" class="staff-back-link"><i class="fa-solid fa-arrow-left"></i> Barangay Leader preview</a>
             <a href="{{ route('user-dash') }}" class="staff-back-link"><i class="fa-solid fa-arrow-left"></i> Resident preview</a>
         </div>
     </aside>

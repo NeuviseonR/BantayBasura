@@ -1,9 +1,9 @@
 @php
   $account = auth()->user();
-  $displayName = $account?->name ?? 'Purok Leader';
+  $displayName = $account?->name ?? 'Barangay Leader';
   $initials = collect(preg_split('/\\s+/', trim($displayName)))->filter()->take(2)->map(fn ($part) => mb_substr($part, 0, 1))->implode('');
-  $barangayName = $account?->barangay?->name ?? $account?->zone ?? 'Assigned area';
-  $leader = $leader ?? ['name' => $displayName, 'initials' => $initials ?: 'PL', 'purok' => $barangayName];
+  $barangayName = $account?->barangay?->name ?? 'Barangay not assigned';
+  $leader = $leader ?? ['name' => $displayName, 'initials' => $initials ?: 'BL', 'barangay' => $barangayName];
   $hour = now()->hour;
   $greeting = $hour < 12 ? 'Good morning' : ($hour < 18 ? 'Good afternoon' : 'Good evening');
 @endphp
@@ -19,11 +19,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  @vite(['resources/css/user-dash.css', 'resources/css/purok-dash.css', 'resources/css/purok-pages.css', 'resources/css/custom.css', 'resources/css/purok-activities-db.css'])
+  @vite(['resources/css/user-dash.css', 'resources/css/barangay-dash.css', 'resources/css/barangay-pages.css', 'resources/css/custom.css', 'resources/css/barangay-activities-db.css', 'resources/css/report-workflow.css'])
+  @stack('head')
 </head>
 <body>
 
-  @include('partials.purok-sidebar')
+  @include('partials.barangay-sidebar')
 
   <div class="main-wrapper">
 
@@ -32,24 +33,25 @@
         <div class="avatar-initials">{{ $leader['initials'] }}</div>
         <div class="greeting-text">
           <h2>{{ $greeting }}, {{ $leader['name'] }}!</h2>
-          <p>Purok Leader &ndash; <span data-purok>{{ $leader['purok'] }}</span></p>
+          <p>Barangay Leader &ndash; <span data-barangay>{{ $leader['barangay'] }}</span></p>
         </div>
       </div>
 
       <div class="top-actions">
-        <button class="notification-btn" aria-label="Notifications">
-          <i class="fa-regular fa-bell"></i>
-          <span class="notification-dot"></span>
-        </button>
+        @unless (request()->routeIs('barangay-dash'))
+          <button class="notification-btn" type="button" aria-label="Notifications are not available yet" title="Notifications are not available yet">
+            <i class="fa-regular fa-bell"></i>
+          </button>
+        @endunless
 
-        <div class="profile-pill">
+        <a class="profile-pill" href="{{ route('barangay-profile') }}" aria-label="Open profile settings">
           <div class="avatar-initials">{{ $leader['initials'] }}</div>
           <div class="profile-info">
             <div class="name">{{ $leader['name'] }}</div>
-            <div class="role">Purok Leader</div>
+            <div class="role">Barangay Leader</div>
           </div>
-          <i class="fa-solid fa-chevron-down dropdown-icon"></i>
-        </div>
+          <i class="fa-solid fa-arrow-up-right-from-square dropdown-icon"></i>
+        </a>
       </div>
     </header>
 
@@ -76,13 +78,13 @@
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-    const PL = {
+    const BL = {
       toast(msg) {
         const el = $('toast');
         el.textContent = msg;
         el.hidden = false;
-        clearTimeout(PL._t);
-        PL._t = setTimeout(() => { el.hidden = true; }, 2800);
+        clearTimeout(BL._t);
+        BL._t = setTimeout(() => { el.hidden = true; }, 2800);
       },
       openDrawer(html) {
         $('drawerPanel').innerHTML = html;
@@ -110,24 +112,24 @@
     };
 
     document.addEventListener('click', (e) => {
-      if (e.target.closest('[data-drawer-close]')) PL.closeDrawer();
-      if (e.target.closest('[data-modal-close]')) PL.closeModal();
+      if (e.target.closest('[data-drawer-close]')) BL.closeDrawer();
+      if (e.target.closest('[data-modal-close]')) BL.closeModal();
     });
 
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
-      if (!$('modal').hidden) PL.closeModal();
-      else if (!$('drawer').hidden) PL.closeDrawer();
+      if (!$('modal').hidden) BL.closeModal();
+      else if (!$('drawer').hidden) BL.closeDrawer();
     });
 
     // Mobile menu
     $('menuToggle').addEventListener('click', () => $('navList').classList.toggle('active'));
 
-    // Purok switcher (pages that have one): updates the labels only, sample data stays
-    const purokSel = $('purokSelect');
-    if (purokSel) {
-      purokSel.addEventListener('change', (e) => {
-        document.querySelectorAll('[data-purok]').forEach((el) => { el.textContent = e.target.value; });
+    // Barangay label helper for pages that display the assigned barangay
+    const barangaySel = $('barangaySelect');
+    if (barangaySel) {
+      barangaySel.addEventListener('change', (e) => {
+        document.querySelectorAll('[data-barangay]').forEach((el) => { el.textContent = e.target.value; });
       });
     }
   </script>

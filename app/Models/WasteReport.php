@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class WasteReport extends Model
 {
@@ -34,6 +35,11 @@ class WasteReport extends Model
     public function barangay(): BelongsTo
     {
         return $this->belongsTo(Barangay::class);
+    }
+
+    public function updates(): HasMany
+    {
+        return $this->hasMany(WasteReportUpdate::class, 'waste_report_id')->latest();
     }
 
     /** "BB-0007" style code, built from the id so it needs no extra column. */

@@ -1,6 +1,6 @@
 {{-- Expects $hotspots: [x, y, severity (high|medium|low), label] --}}
 <div class="map-wrap">
-  <svg class="hotspot-map" viewBox="0 0 320 300" role="img" aria-label="Map of waste hotspots in your purok" xmlns="http://www.w3.org/2000/svg">
+  <svg class="hotspot-map" viewBox="0 0 320 300" role="img" aria-label="Map of waste hotspots in your barangay" xmlns="http://www.w3.org/2000/svg">
     <rect width="320" height="300" fill="#eef0e0"/>
     <path d="M0 214 C40 200 70 232 100 252 C124 268 150 282 176 300 L0 300 Z" fill="#cfe3ea"/>
     <path d="M222 0 L320 0 L320 96 C290 88 262 70 246 44 C238 28 230 12 222 0 Z" fill="#cfe0b8"/>

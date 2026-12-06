@@ -3,6 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\WasteReport;
+use App\Models\WasteReportUpdate;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use App\Services\NominatimGeocodingService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -20,8 +23,9 @@ class WasteReportController extends Controller
         'other'             => 'Other',
     ];
 
-    public function create()
+    public function create(Request $request)
     {
+        abort_unless($request->user()->barangay_id, 403, 'Please contact support to assign your account to a barangay before submitting a report.');
         return view('user-report', ['categories' => self::CATEGORIES]);
     }
 
@@ -46,24 +50,43 @@ class WasteReportController extends Controller
             'longitude.required'   => 'Please send your GPS location so the team can find the spot.',
         ]);
 
-        // Saves the file to storage/app/public/reports/ with a random name
-        // and returns the path ("reports/xxxx.jpg") that we keep in the database.
-        $path = $request->file('photo')->store('reports', 'public');
-
         $user = $request->user();
+        abort_unless($user->barangay_id, 403, 'Your account must be assigned to a barangay before submitting a report.');
 
-        $report = WasteReport::create([
-            'user_id'     => $user->id,
-            'barangay_id' => $user->barangay_id,
-            'title'       => $data['title'],
-            'category'    => $data['category'],
-            'description' => $data['description'],
-            'photo_path'  => $path,
-            'latitude'    => $data['latitude'],
-            'longitude'   => $data['longitude'],
-            'location_name' => $geocoding->reverseGeocode($data['latitude'], $data['longitude']),
-            'status'      => 'pending',
-        ]);
+        $path = $request->file('photo')->store('reports', 'public');
+        $locationName = $geocoding->reverseGeocode($data['latitude'], $data['longitude']);
+
+        try {
+            $report = DB::transaction(function () use ($user, $data, $path, $locationName) {
+                $report = WasteReport::create([
+                    'user_id' => $user->id,
+                    'barangay_id' => $user->barangay_id,
+                    'title' => $data['title'],
+                    'category' => $data['category'],
+                    'description' => $data['description'],
+                    'photo_path' => $path,
+                    'latitude' => $data['latitude'],
+                    'longitude' => $data['longitude'],
+                    'location_name' => $locationName,
+                    'status' => 'pending',
+                ]);
+
+                WasteReportUpdate::create([
+                    'waste_report_id' => $report->id,
+                    'user_id' => $user->id,
+                    'event_type' => 'status',
+                    'from_status' => null,
+                    'to_status' => 'pending',
+                    'message' => 'Report submitted. It is now waiting for the barangay team to review it.',
+                    'visibility' => 'resident',
+                ]);
+
+                return $report;
+            });
+        } catch (\Throwable $exception) {
+            Storage::disk('public')->delete($path);
+            throw $exception;
+        }
 
         return redirect()
             ->route('user-my-reports')

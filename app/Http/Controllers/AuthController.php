@@ -48,7 +48,7 @@ class AuthController extends Controller
 
     private function dashboardRedirect($user)
     {
-        return redirect()->route($user->role === 'leader' || $user->role === 'admin' ? 'purok-dash' : 'user-dash');
+        return redirect()->route(in_array($user->role, ['leader', 'barangay_leader', 'admin'], true) ? 'barangay-dash' : 'user-dash');
     }
 
     public function register(Request $request)

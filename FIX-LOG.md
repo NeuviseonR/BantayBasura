@@ -1,6 +1,6 @@
 # Resident and Volunteer Fix Log
 
-This update is based on the `my-laravel-app(7).zip` source. It does not redesign or modify the Collection Schedule page or the Purok Leader pages/routes/controllers.
+This update is based on the `my-laravel-app(7).zip` source. It does not redesign or modify the Collection Schedule page or the Barangay Leader pages/routes/controllers.
 
 ## Resident dashboard and reports
 
@@ -24,13 +24,13 @@ This update is based on the `my-laravel-app(7).zip` source. It does not redesign
 
 - Removed the Zone field from the resident sign-up form.
 - Removed zone validation and zone assignment from account registration.
-- Kept Barangay and Purok / street address as the resident's location details.
+- Kept Barangay and Barangay / street address as the resident's location details.
 - Removed zone from the resident profile display and edit form.
 - Removed zone wording from the profile's collection-reminder description by removing the nonfunctional notification-preferences panel.
 - Stopped copying a resident's zone into new waste reports.
 - Removed zone display from the resident dashboard's recent-report entries.
-- Preserved the existing database zone columns and shared model compatibility so the untouched Purok Leader pages and excluded Collection Schedule page are not broken by a destructive schema change.
-- Existing zone values are not deleted by this patch. The resident and volunteer pages changed here no longer ask for or display them; the Collection Schedule and Purok Leader areas remain unchanged by request.
+- Preserved the existing database zone columns and shared model compatibility so the untouched Barangay Leader pages and excluded Collection Schedule page are not broken by a destructive schema change.
+- Existing zone values are not deleted by this patch. The resident and volunteer pages changed here no longer ask for or display them; the Collection Schedule and Barangay Leader areas remain unchanged by request.
 
 ## Resident profile
 
@@ -42,7 +42,7 @@ This update is based on the `my-laravel-app(7).zip` source. It does not redesign
 - Required the current password when changing email or mobile number.
 - Normalized supported Philippine mobile-number formats before validation and saving.
 - Added date-of-birth and sex updates with validation.
-- Added barangay and Purok / street-address updates.
+- Added barangay and Barangay / street-address updates.
 - Added profile-photo upload with JPG, PNG, and WEBP validation and a 5 MB limit.
 - Added a `profile_photo_path` database migration and model field.
 - Stored profile photos on Laravel's public storage disk and removed the previous photo after a successful replacement.
@@ -86,7 +86,7 @@ This update is based on the `my-laravel-app(7).zip` source. It does not redesign
 - Excluded cancelled registrations from Participation History.
 - Restricted the volunteer gallery route to a volunteer with a non-cancelled registration for that specific drive, rather than any volunteer in the same barangay.
 - Changed the Cleanup Drives page's hardcoded Resident role label to the signed-in user's actual role.
-- Changed the empty-state text to refer to the barangay team rather than a Purok Leader.
+- Changed the empty-state text to refer to the barangay team rather than a Barangay Leader.
 - Changed volunteer-page avatar headers to use the signed-in user's profile photo or initials instead of the sample Maria Lopez / ML identity.
 - Changed the volunteer tier explanation to accurately say it is based on the current points balance, matching the controller's calculation.
 
@@ -109,7 +109,7 @@ This update is based on the `my-laravel-app(7).zip` source. It does not redesign
 - Added an `encrypted` model cast for volunteer application ID numbers.
 - Added a migration that expands the ID-number column to text and encrypts existing plaintext ID numbers in batches.
 - Made the migration skip values that are already encrypted, avoiding double encryption.
-- Kept the Purok Leader application view compatible: the model decrypts the ID number when the existing view reads it.
+- Kept the Barangay Leader application view compatible: the model decrypts the ID number when the existing view reads it.
 
 ## Access control and routing
 
@@ -121,7 +121,7 @@ This update is based on the `my-laravel-app(7).zip` source. It does not redesign
 - Connected the resident dashboard route to its controller.
 - Added GET and PUT routes for profile updates and password changes.
 - Kept the legacy `/user-messages` redirect to Support Tickets.
-- Did not modify the Purok Leader route group.
+- Did not modify the Barangay Leader route group.
 
 ## Support-ticket and Vite configuration
 
@@ -145,13 +145,13 @@ This update is based on the `my-laravel-app(7).zip` source. It does not redesign
 ## Explicitly not changed
 
 - The Collection Schedule page, its sample schedules, zone-based content, and reminder behavior.
-- Purok Leader Blade pages, routes, and `CleanupDriveLeaderController`.
+- Barangay Leader Blade pages, routes, and `CleanupDriveLeaderController`.
 - Existing database zone columns and old zone values, to avoid breaking the untouched areas.
 - Staff-side ticket handling screens and workflows; this patch adds the resident/volunteer appeal submission path, not a new staff console.
 
 ## Boundaries that remain because of the requested scope
 
-- The volunteer gallery route now checks for the viewer's own non-cancelled registration, but the underlying evidence image URLs remain on public storage because the untouched Purok Leader drive-details page directly links to those public URLs. Full private-file enforcement would require changing that leader page and its image route.
+- The volunteer gallery route now checks for the viewer's own non-cancelled registration, but the underlying evidence image URLs remain on public storage because the untouched Barangay Leader drive-details page directly links to those public URLs. Full private-file enforcement would require changing that leader page and its image route.
 - Appeal tickets are linked to the exact violation and the violation is marked appealed, but the Account & Support Manager staff-side response/review console is not part of this resident/volunteer patch.
 - The exposed Google Maps key was removed from source defaults, but the replacement key must be created/restricted and configured by the project owner.
 - Credentials from the `.env` contained in the uploaded archive must be rotated by the project owner; this patch deliberately does not contain or overwrite `.env`.

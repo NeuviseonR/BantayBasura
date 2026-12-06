@@ -15,18 +15,18 @@
                 <li class="nav-item {{ request()->routeIs('purok-dash') ? 'active' : '' }}">
                     <a href="{{ route('purok-dash') }}"><i class="fa-solid fa-house"></i> Dashboard</a>
                 </li>
+                <li class="nav-item {{ request()->routeIs('purok-overview') ? 'active' : '' }}">
+                    <a href="{{ route('purok-overview') }}"><i class="fa-solid fa-location-dot"></i> Purok Overview</a>
+                </li>
                 <li class="nav-item {{ request()->routeIs('purok-reports') ? 'active' : '' }}">
                     <a href="{{ route('purok-reports') }}"><i class="fa-regular fa-clipboard"></i> Waste Reports</a>
+                </li>
+                <li class="nav-item {{ request()->routeIs('purok-volunteers') ? 'active' : '' }}">
+                    <a href="{{ route('purok-volunteers') }}"><i class="fa-solid fa-hand-holding-heart"></i> Volunteer Applications</a>
                 </li>
                 <li class="nav-item {{ request()->routeIs('purok-activities-db*') ? 'active' : '' }}">
                     <a href="{{ route('purok-activities-db') }}"><i class="fa-solid fa-people-group"></i> Cleanup
                         Activities</a>
-                </li>
-                <li class="nav-item {{ request()->routeIs('purok-overview') ? 'active' : '' }}">
-                    <a href="{{ route('purok-overview') }}"><i class="fa-solid fa-location-dot"></i> Purok Overview</a>
-                </li>
-                <li class="nav-item {{ request()->routeIs('purok-volunteers') ? 'active' : '' }}">
-                    <a href="{{ route('purok-volunteers') }}"><i class="fa-solid fa-hand-holding-heart"></i> Volunteer Applications</a>
                 </li>
                 <li class="nav-item {{ request()->routeIs('purok-messages') ? 'active' : '' }}">
                     <a href="{{ route('purok-messages') }}"><i class="fa-regular fa-comment"></i> Messages</a>

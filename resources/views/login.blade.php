@@ -138,8 +138,8 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="address">Purok / street address</label>
-                    <input type="text" id="address" name="address" value="{{ old('address') }}" placeholder="e.g. Purok 3, Mabini Street" autocomplete="street-address" required>
+                    <label for="address">Barangay / street address</label>
+                    <input type="text" id="address" name="address" value="{{ old('address') }}" placeholder="e.g. Barangay 3, Mabini Street" autocomplete="street-address" required>
                     @error('address', 'register') <span class="field-error">{{ $message }}</span> @enderror
                 </div>
             </fieldset>

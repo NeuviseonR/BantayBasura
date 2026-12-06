@@ -1,367 +1,323 @@
-@php
-    // ---------------------------------------------------------------------------
-    // SAMPLE DATA for the view-only prototype. Later, pass these from a controller
-    // (filtered to the leader's purok) and delete this block. Keep the same keys.
-    // ---------------------------------------------------------------------------
-    $authUser = auth()->user();
-    $displayName = $authUser?->name ?? 'Purok Leader';
-    $initials = collect(explode(' ', trim($displayName)))->filter()->take(2)->map(fn($part) => strtoupper(substr($part, 0, 1)))->implode('');
-    $leader = $leader ?? ['name' => $displayName, 'initials' => $initials ?: 'PL', 'purok' => $authUser?->zone ?? 'Purok'];
-    $puroks = ['Purok 1', 'Purok 2', 'Purok 3', 'Purok 4', 'Purok 5', 'Purok 6', 'Purok 7'];
+@extends('layouts.purok')
 
-    $hour = now()->hour; // set 'timezone' => 'Asia/Manila' in config/app.php so this matches local time
-    $greeting = $hour < 12 ? 'Good morning' : ($hour < 18 ? 'Good afternoon' : 'Good evening');
+@section('title', 'Purok Leader Dashboard')
 
-    $stats = $stats ?? [
-        [
-            'label' => 'Total Reports',
-            'value' => 24,
-            'icon' => 'fa-regular fa-file-lines',
-            'tone' => 'primary',
-            'trend' => ['up', '12%'],
-            'note' => 'vs. last month',
-        ],
-        [
-            'label' => 'Pending Reports',
-            'value' => 8,
-            'icon' => 'fa-regular fa-hourglass-half',
-            'tone' => 'warning',
-            'trend' => ['warn', '5%'],
-            'note' => 'vs. last month',
-        ],
-        [
-            'label' => 'Resolved Reports',
-            'value' => 16,
-            'icon' => 'fa-regular fa-circle-check',
-            'tone' => 'primary',
-            'trend' => ['up', '30%'],
-            'note' => 'vs. last month',
-        ],
-        [
-            'label' => 'Upcoming Activities',
-            'value' => 3,
-            'icon' => 'fa-regular fa-calendar-check',
-            'tone' => 'info',
-            'trend' => null,
-            'note' => 'Next 7 days',
-        ],
-    ];
+@push('head')
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+@endpush
 
-    // severity: high | medium | low. x/y place the pin on the sample map (0-320, 0-300).
-    $hotspots = $hotspots ?? [
-        ['x' => 118, 'y' => 78, 'severity' => 'high', 'label' => 'Accumulated garbage near the creek'],
-        ['x' => 214, 'y' => 128, 'severity' => 'high', 'label' => 'Open burning in the vacant lot'],
-        ['x' => 82, 'y' => 168, 'severity' => 'medium', 'label' => 'Illegal dumping behind the market'],
-        ['x' => 178, 'y' => 198, 'severity' => 'medium', 'label' => 'Overflowing trash bin'],
-        ['x' => 252, 'y' => 70, 'severity' => 'low', 'label' => 'Plastic waste on the roadside'],
-        ['x' => 142, 'y' => 238, 'severity' => 'low', 'label' => 'Scattered litter'],
-    ];
-
-    $thumbs = [
-        'https://images.unsplash.com/photo-1530587191325-3db32d826c18?auto=format&fit=crop&q=80&w=100',
-        'https://images.unsplash.com/photo-1611284446314-60a58ac0deb9?auto=format&fit=crop&q=80&w=100',
-        'https://images.unsplash.com/photo-1532996122724-e3c354a0b15b?auto=format&fit=crop&q=80&w=100',
-    ];
-
-    // status: pending | progress | resolved
-    $reports = $reports ?? [
-        [
-            'title' => 'Accumulated garbage near the creek',
-            'zone' => 'Zone 4',
-            'status' => 'pending',
-            'date' => 'Apr 28, 2025',
-            'photo' => $thumbs[0],
-        ],
-        [
-            'title' => 'Illegal dumping behind the market',
-            'zone' => 'Zone 2',
-            'status' => 'progress',
-            'date' => 'Apr 27, 2025',
-            'photo' => $thumbs[1],
-        ],
-        [
-            'title' => 'Plastic waste on the roadside',
-            'zone' => 'Zone 1',
-            'status' => 'resolved',
-            'date' => 'Apr 26, 2025',
-            'photo' => $thumbs[2],
-        ],
-        [
-            'title' => 'Open burning in the vacant lot',
-            'zone' => 'Zone 3',
-            'status' => 'pending',
-            'date' => 'Apr 24, 2025',
-            'photo' => $thumbs[0],
-        ],
-        [
-            'title' => 'Overflowing trash bin',
-            'zone' => 'Zone 5',
-            'status' => 'resolved',
-            'date' => 'Apr 22, 2025',
-            'photo' => $thumbs[1],
-        ],
-    ];
-    $statusLabels = ['pending' => 'Pending', 'progress' => 'In Progress', 'resolved' => 'Resolved'];
-
-    $activities = $activities ?? [
-        [
-            'title' => 'Brgy. Cleanup Drive',
-            'when' => 'Apr 30, 2025 • Zone 2',
-            'status' => 'confirmed',
-            'label' => 'Confirmed',
-            'icon' => 'fa-regular fa-calendar-check',
-        ],
-        [
-            'title' => 'Coastal Clean-up',
-            'when' => 'May 5, 2025 • Zone 4',
-            'status' => 'scheduled',
-            'label' => 'Scheduled',
-            'icon' => 'fa-regular fa-calendar-check',
-        ],
-        [
-            'title' => 'Tree Planting Activity',
-            'when' => 'May 10, 2025 • Zone 3',
-            'status' => 'scheduled',
-            'label' => 'Scheduled',
-            'icon' => 'fa-regular fa-calendar-check',
-        ],
-    ];
-
-    $volunteers = $volunteers ?? ['active' => 12, 'assigned' => 5];
-@endphp
-<!DOCTYPE html>
-<html lang="en">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Bantay Basura - Purok Leader Dashboard</title>
-
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    @vite(['resources/css/user-dash.css', 'resources/css/purok-dash.css', 'resources/css/custom.css'])
-</head>
-
-<body>
-
-    @include('partials.purok-sidebar')
-
-    <div class="main-wrapper">
-
-        {{-- Top Navigation Header --}}
-        <header class="top-header">
-            <div class="user-greeting">
-                <div class="avatar-initials">{{ $leader['initials'] }}</div>
-                <div class="greeting-text">
-                    <h2>{{ $greeting }}, {{ $leader['name'] }}!</h2>
-                    <p>Purok Leader &ndash; <span data-purok>{{ $leader['purok'] }}</span></p>
-                </div>
-            </div>
-
-            <div class="top-actions">
-                <button class="notification-btn" aria-label="Notifications">
-                    <i class="fa-regular fa-bell"></i>
-                    <span class="notification-dot"></span>
-                </button>
-
-                <div class="profile-pill">
-                    <div class="avatar-initials">{{ $leader['initials'] }}</div>
-                    <div class="profile-info">
-                        <div class="name">{{ $leader['name'] }}</div>
-                        <div class="role">Purok Leader</div>
-                    </div>
-                    <i class="fa-solid fa-chevron-down dropdown-icon"></i>
-                </div>
-            </div>
-        </header>
-
-        <main class="dashboard-content">
-
-            {{-- Title + purok switcher --}}
-            <div class="pl-title-row">
-                <div class="page-title">
-                    <h1>Purok Leader Dashboard</h1>
-                    <p>Monitor waste reports, coordinate cleanup activities, and keep your purok clean and green.</p>
-                </div>
-            </div>
-
-            {{-- ================= Stat cards ================= --}}
-            <section class="stats-grid four">
-                @foreach ($stats as $s)
-                    <div class="stat-card">
-                        <div class="stat-icon {{ $s['tone'] }}">
-                            <i class="{{ $s['icon'] }}"></i>
-                        </div>
-                        <div class="stat-info">
-                            <div class="title">{{ $s['label'] }}</div>
-                            <div class="count">{{ $s['value'] }}</div>
-                            <div class="subtitle">
-                                @if ($s['trend'])
-                                    <span class="trend {{ $s['trend'][0] }}"><i class="fa-solid fa-arrow-up"></i>
-                                        {{ $s['trend'][1] }}</span>
-                                @endif
-                                {{ $s['note'] }}
-                            </div>
-                        </div>
-                    </div>
-                @endforeach
-            </section>
-
-            {{-- ================= Map + reports + side ================= --}}
-            <section class="pl-grid">
-
-                {{-- Hotspot map --}}
-                <div class="column-card">
-                    <div class="column-header">
-                        <h3>Waste Hotspot Map</h3>
-                    </div>
-
-                    <div class="map-wrap">
-                        <svg class="hotspot-map" viewBox="0 0 320 300" role="img"
-                            aria-label="Map of waste hotspots in your purok" xmlns="http://www.w3.org/2000/svg">
-                            <rect width="320" height="300" fill="#eef0e0" />
-                            {{-- water + green areas --}}
-                            <path d="M0 214 C40 200 70 232 100 252 C124 268 150 282 176 300 L0 300 Z" fill="#cfe3ea" />
-                            <path d="M222 0 L320 0 L320 96 C290 88 262 70 246 44 C238 28 230 12 222 0 Z"
-                                fill="#cfe0b8" />
-                            <path d="M24 38 C46 24 82 28 96 48 C106 64 92 88 66 90 C40 92 14 72 24 38 Z"
-                                fill="#d7e6c2" />
-                            {{-- roads --}}
-                            <g fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M-10 120 C60 112 120 136 190 120 C240 108 290 118 330 108" stroke-width="9" />
-                                <path d="M96 -10 C104 60 92 120 108 180 C118 224 150 262 160 310" stroke-width="9" />
-                                <path d="M210 -10 C206 40 226 80 220 130 C216 170 236 230 250 310" stroke-width="7" />
-                                <path d="M-10 186 C50 178 120 196 180 186 C230 178 280 190 330 182" stroke-width="6" />
-                                <path d="M150 20 C170 60 176 80 210 98" stroke-width="4" />
-                                <path d="M30 140 C50 170 60 200 70 230" stroke-width="4" />
-                            </g>
-                            <g fill="none" stroke="#d9dcc8" stroke-width="1" stroke-dasharray="3 4">
-                                <path d="M-10 120 C60 112 120 136 190 120 C240 108 290 118 330 108" />
-                                <path d="M96 -10 C104 60 92 120 108 180 C118 224 150 262 160 310" />
-                            </g>
-                            {{-- pins --}}
-                            @foreach ($hotspots as $h)
-                                <g class="pin {{ $h['severity'] }}"
-                                    transform="translate({{ $h['x'] }} {{ $h['y'] }})" tabindex="0">
-                                    <title>{{ $h['label'] }} ({{ ucfirst($h['severity']) }})</title>
-                                    <path d="M0 0c-6-9-11-13-11-19a11 11 0 1 1 22 0c0 6-5 10-11 19z" />
-                                    <circle cx="0" cy="-19" r="4" fill="#fff" />
-                                </g>
-                            @endforeach
-                        </svg>
-
-                        <ul class="map-legend" aria-label="Map legend">
-                            <li><span class="dot high"></span> High</li>
-                            <li><span class="dot medium"></span> Medium</li>
-                            <li><span class="dot low"></span> Low</li>
-                        </ul>
-
-                        <a href="#" class="map-btn">View Full Map <i class="fa-solid fa-arrow-right"></i></a>
-                    </div>
-                </div>
-
-                {{-- Recent reports --}}
-                <div class="column-card">
-                    <div class="column-header">
-                        <h3>Recent Waste Reports (<span data-purok>{{ $leader['purok'] }}</span>)</h3>
-                        <a href="#" class="view-all">View All</a>
-                    </div>
-
-                    <div class="table-scroll">
-                        <table class="report-table">
-                            <thead>
-                                <tr>
-                                    <th scope="col">Report</th>
-                                    <th scope="col">Location</th>
-                                    <th scope="col">Status</th>
-                                    <th scope="col">Date</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach ($reports as $r)
-                                    <tr>
-                                        <td>
-                                            <div class="rt-report">
-                                                <img src="{{ $r['photo'] }}" alt="" class="report-thumb"
-                                                    onerror="this.src='https://placehold.co/100x100/1e3a17/fff9a2?text=Issue'">
-                                                <span class="rt-title">{{ $r['title'] }}</span>
-                                            </div>
-                                        </td>
-                                        <td class="rt-muted">{{ $r['zone'] }}</td>
-                                        <td><span
-                                                class="badge {{ $r['status'] }}">{{ $statusLabels[$r['status']] }}</span>
-                                        </td>
-                                        <td class="rt-muted rt-date">{{ $r['date'] }}</td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                {{-- Right column --}}
-                <div class="pl-side">
-
-                    <div class="column-card">
-                        <div class="column-header">
-                            <h3>Upcoming Cleanup Activities</h3>
-                            <a href="#" class="view-all">View All</a>
-                        </div>
-                        <div class="list-items">
-                            @foreach ($activities as $a)
-                                <div class="list-item">
-                                    <div class="item-main">
-                                        <div class="circle-icon"><i class="{{ $a['icon'] }}"></i></div>
-                                        <div class="item-details">
-                                            <div class="item-title">{{ $a['title'] }}</div>
-                                            <div class="item-subtext">{{ $a['when'] }}</div>
-                                        </div>
-                                    </div>
-                                    <span class="badge {{ $a['status'] }}">{{ $a['label'] }}</span>
-                                </div>
-                            @endforeach
-                        </div>
-                    </div>
-
-                    <div class="column-card">
-                        <div class="column-header">
-                            <h3>Volunteer Overview</h3>
-                            <a href="#" class="view-all">View All</a>
-                        </div>
-                        <div class="vol-stats">
-                            <div class="vol-stat">
-                                <span class="vol-icon"><i class="fa-solid fa-users"></i></span>
-                                <div><strong>{{ $volunteers['active'] }}</strong><span>Active Volunteers</span></div>
-                            </div>
-                            <div class="vol-stat">
-                                <span class="vol-icon"><i class="fa-solid fa-people-group"></i></span>
-                                <div><strong>{{ $volunteers['assigned'] }}</strong><span>Assigned to Tasks</span></div>
-                            </div>
-                        </div>
-                    </div>
-
-                </div>
-            </section>
-
-        </main>
+@section('content')
+<div class="pd-page">
+    <div class="pd-heading">
+        <div>
+            <span class="pd-eyebrow"><i class="fa-solid fa-leaf"></i> Barangay operations</span>
+            <h1>Dashboard overview</h1>
+            <p>Your local environmental activity and community response at a glance.</p>
+        </div>
+        <div class="pd-heading-actions">
+            <span class="pd-location"><i class="fa-solid fa-location-dot"></i> {{ $barangayName }}</span>
+            <a class="pd-primary-btn" href="{{ route('purok-activities-db') }}">
+                <i class="fa-solid fa-plus"></i> Plan cleanup drive
+            </a>
+        </div>
     </div>
 
-    <script>
-        // Mobile menu
-        document.getElementById('menuToggle').addEventListener('click', function() {
-            document.getElementById('navList').classList.toggle('active');
-        });
+    @if (session('notice'))
+        <div class="pd-flash" role="status"><i class="fa-solid fa-circle-check"></i> {{ session('notice') }}</div>
+    @endif
 
-        // Purok switcher: updates the labels on the page (sample data stays the same for now)
-        document.getElementById('purokSelect').addEventListener('change', function(e) {
-            document.querySelectorAll('[data-purok]').forEach(function(el) {
-                el.textContent = e.target.value;
-            });
-        });
-    </script>
-</body>
+    <section class="pd-stats" aria-label="Barangay statistics">
+        @foreach ($stats as $stat)
+            <article class="pd-stat-card">
+                <div class="pd-stat-top">
+                    <span class="pd-stat-icon {{ $stat['tone'] }}"><i class="{{ $stat['icon'] }}"></i></span>
+                    @if (!empty($stat['href']))
+                        <a class="pd-stat-link" href="{{ $stat['href'] }}" aria-label="View {{ $stat['label'] }}">
+                            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                        </a>
+                    @endif
+                </div>
+                <div class="pd-stat-value">{{ number_format($stat['value']) }}</div>
+                <div class="pd-stat-label">{{ $stat['label'] }}</div>
+                <div class="pd-stat-note">{{ $stat['note'] }}</div>
+            </article>
+        @endforeach
+    </section>
 
-</html>
+    {{-- The cleanup schedule is deliberately promoted to a full-width section for quick access. --}}
+    <section class="pd-panel pd-schedule-panel" id="cleanup-schedule">
+        <div class="pd-panel-heading">
+            <div>
+                <span class="pd-section-kicker">Plan and coordinate</span>
+                <h2>Upcoming cleanup schedule</h2>
+                <p>Scheduled activities in {{ $barangayName }}.</p>
+            </div>
+            <a class="pd-text-link" href="{{ route('purok-activities-db') }}">
+                Manage activities <i class="fa-solid fa-arrow-right"></i>
+            </a>
+        </div>
+
+        @if ($upcomingDrives->isNotEmpty())
+            <div class="pd-schedule-list">
+                @foreach ($upcomingDrives as $drive)
+                    @php
+                        $start = $drive->start_at;
+                        $registered = (int) $drive->registrations_count;
+                        $capacity = max(1, (int) $drive->slots);
+                        $fill = min(100, (int) round(($registered / $capacity) * 100));
+                    @endphp
+                    <article class="pd-schedule-item">
+                        <div class="pd-date-tile">
+                            <span>{{ $start->format('M') }}</span>
+                            <strong>{{ $start->format('d') }}</strong>
+                            <small>{{ $start->format('D') }}</small>
+                        </div>
+                        <div class="pd-schedule-main">
+                            <div class="pd-schedule-title-row">
+                                <h3>{{ $drive->title }}</h3>
+                                <span class="pd-status scheduled">Scheduled</span>
+                            </div>
+                            <p><i class="fa-regular fa-clock"></i> {{ $start->format('M d, Y · g:i A') }}</p>
+                            <p><i class="fa-solid fa-location-dot"></i> {{ $drive->location }}</p>
+                            <div class="pd-capacity">
+                                <div class="pd-capacity-track"><span style="width: {{ $fill }}%"></span></div>
+                                <small>{{ $registered }} / {{ $capacity }} volunteers registered</small>
+                            </div>
+                        </div>
+                        <a class="pd-icon-link" href="{{ route('purok-activities-db') }}" aria-label="Manage {{ $drive->title }}">
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </a>
+                    </article>
+                @endforeach
+            </div>
+        @else
+            <div class="pd-empty pd-empty-inline">
+                <span class="pd-empty-icon"><i class="fa-regular fa-calendar"></i></span>
+                <div>
+                    <strong>No upcoming cleanup drives</strong>
+                    <p>Create a cleanup activity to start organizing volunteers in your barangay.</p>
+                </div>
+                <a class="pd-secondary-btn" href="{{ route('purok-activities-db') }}">Create activity</a>
+            </div>
+        @endif
+    </section>
+
+    <section class="pd-main-grid">
+        <article class="pd-panel pd-map-panel">
+            <div class="pd-panel-heading">
+                <div>
+                    <span class="pd-section-kicker">Location intelligence</span>
+                    <h2>Waste report map</h2>
+                    <p>Actual report coordinates submitted in your barangay.</p>
+                </div>
+                <span class="pd-count-pill">{{ $mapPoints->count() }} mapped</span>
+            </div>
+            <div id="pd-report-map" class="pd-map" role="region" aria-label="Map of waste reports"></div>
+            <div class="pd-map-foot">
+                <span><i class="pd-map-dot pending"></i> Pending</span>
+                <span><i class="pd-map-dot verified"></i> In progress</span>
+                <span><i class="pd-map-dot resolved"></i> Resolved</span>
+                <a href="{{ route('purok-reports') }}">Review reports <i class="fa-solid fa-arrow-right"></i></a>
+            </div>
+        </article>
+
+        <article class="pd-panel pd-reports-panel">
+            <div class="pd-panel-heading">
+                <div>
+                    <span class="pd-section-kicker">Latest submissions</span>
+                    <h2>Recent waste reports</h2>
+                    <p>Latest concerns reported by residents.</p>
+                </div>
+                <a class="pd-text-link" href="{{ route('purok-reports') }}">View all <i class="fa-solid fa-arrow-right"></i></a>
+            </div>
+
+            @if ($recentReports->isNotEmpty())
+                <div class="pd-report-list">
+                    @foreach ($recentReports as $report)
+                        <div class="pd-report-row">
+                            @if ($report['photo'])
+                                <img class="pd-report-thumb" src="{{ $report['photo'] }}" alt="" loading="lazy">
+                            @else
+                                <span class="pd-report-thumb pd-report-placeholder"><i class="fa-regular fa-image"></i></span>
+                            @endif
+                            <div class="pd-report-copy">
+                                <strong>{{ $report['title'] }}</strong>
+                                <span>{{ $report['reference'] }} · {{ $report['category'] }}</span>
+                                <small><i class="fa-solid fa-location-dot"></i> {{ $report['location'] }}</small>
+                            </div>
+                            <div class="pd-report-meta">
+                                <span class="pd-status {{ $report['status'] }}">{{ $report['status_label'] }}</span>
+                                <time datetime="{{ $report['created_at']->toIso8601String() }}">{{ $report['created_at']->format('M d, Y') }}</time>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            @else
+                <div class="pd-empty">
+                    <span class="pd-empty-icon"><i class="fa-regular fa-clipboard"></i></span>
+                    <strong>No waste reports yet</strong>
+                    <p>New resident reports will appear here.</p>
+                </div>
+            @endif
+        </article>
+    </section>
+
+    <section class="pd-insights-grid">
+        <article class="pd-panel">
+            <div class="pd-panel-heading">
+                <div>
+                    <span class="pd-section-kicker">Community response</span>
+                    <h2>Report activity</h2>
+                    <p>Reports submitted over the last six months.</p>
+                </div>
+            </div>
+            <div class="pd-trend-chart" aria-label="Six month report activity">
+                @php $maxTrend = max(1, (int) $reportTrend->max('total')); @endphp
+                @foreach ($reportTrend as $month)
+                    <div class="pd-trend-column">
+                        <span class="pd-trend-value">{{ $month['total'] }}</span>
+                        <div class="pd-trend-track">
+                            <span style="height: {{ max(5, (int) round(($month['total'] / $maxTrend) * 100)) }}%"></span>
+                        </div>
+                        <small>{{ $month['label'] }}</small>
+                    </div>
+                @endforeach
+            </div>
+            <div class="pd-resolution">
+                <div>
+                    <span>Report resolution rate</span>
+                    <strong>{{ $resolutionRate }}%</strong>
+                </div>
+                <div class="pd-resolution-track"><span style="width: {{ $resolutionRate }}%"></span></div>
+            </div>
+        </article>
+
+        <article class="pd-panel">
+            <div class="pd-panel-heading">
+                <div>
+                    <span class="pd-section-kicker">Local priorities</span>
+                    <h2>Top report categories</h2>
+                    <p>Most frequently reported concerns.</p>
+                </div>
+            </div>
+            @if ($categoryBreakdown->isNotEmpty())
+                @php $maxCategory = max(1, (int) $categoryBreakdown->max('total')); @endphp
+                <div class="pd-category-list">
+                    @foreach ($categoryBreakdown as $category)
+                        <div class="pd-category-item">
+                            <div><span>{{ $category['label'] }}</span><strong>{{ $category['total'] }}</strong></div>
+                            <div class="pd-category-track">
+                                <span style="width: {{ (int) round(($category['total'] / $maxCategory) * 100) }}%"></span>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            @else
+                <div class="pd-empty pd-empty-compact">
+                    <strong>No category data yet</strong>
+                    <p>Category trends will appear after residents submit reports.</p>
+                </div>
+            @endif
+        </article>
+
+        <article class="pd-panel pd-volunteer-panel">
+            <div class="pd-panel-heading">
+                <div>
+                    <span class="pd-section-kicker">Community participation</span>
+                    <h2>Volunteer snapshot</h2>
+                    <p>People supporting local cleanup work.</p>
+                </div>
+                <a class="pd-text-link" href="{{ route('purok-volunteers') }}">Review applications <i class="fa-solid fa-arrow-right"></i></a>
+            </div>
+            <div class="pd-volunteer-metrics">
+                <div><strong>{{ number_format($activeVolunteers) }}</strong><span>Approved volunteers</span></div>
+                <div><strong>{{ number_format($upcomingParticipants) }}</strong><span>Registered for upcoming drives</span></div>
+            </div>
+            <div class="pd-action-note {{ $pendingApplications > 0 ? 'attention' : '' }}">
+                <span class="pd-action-icon"><i class="fa-regular fa-id-card"></i></span>
+                <div>
+                    <strong>{{ $pendingApplications }} volunteer {{ \Illuminate\Support\Str::plural('application', $pendingApplications) }} awaiting review</strong>
+                    <p>Review applications from residents in your barangay.</p>
+                </div>
+                <a href="{{ route('purok-volunteers') }}" aria-label="Review volunteer applications"><i class="fa-solid fa-arrow-right"></i></a>
+            </div>
+            <div class="pd-action-note {{ $evidenceAwaitingReview > 0 ? 'attention' : '' }}">
+                <span class="pd-action-icon"><i class="fa-regular fa-images"></i></span>
+                <div>
+                    <strong>{{ $evidenceAwaitingReview }} attendance {{ \Illuminate\Support\Str::plural('submission', $evidenceAwaitingReview) }} to review</strong>
+                    <p>Check photo evidence from completed cleanup drives.</p>
+                </div>
+                <a href="{{ route('purok-activities-db') }}" aria-label="Review cleanup attendance evidence"><i class="fa-solid fa-arrow-right"></i></a>
+            </div>
+            <div class="pd-volunteer-foot">
+                <span><i class="fa-solid fa-check-circle"></i> {{ $completedDrivesThisYear }} completed drives this year</span>
+            </div>
+        </article>
+    </section>
+</div>
+@endsection
+
+@push('scripts')
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+(() => {
+    const points = @json($mapPoints);
+    const mapElement = document.getElementById('pd-report-map');
+    if (!mapElement) return;
+
+    const emptyMarkup = '<div class="pd-map-empty"><i class="fa-solid fa-map-location-dot"></i><strong>No mapped reports yet</strong><span>Reports with GPS coordinates will appear here.</span></div>';
+
+    if (!points.length || !window.L) {
+        mapElement.innerHTML = emptyMarkup;
+        return;
+    }
+
+    const map = L.map(mapElement, { scrollWheelZoom: false, zoomControl: true });
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
+    }).addTo(map);
+
+    const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+    }[char]));
+
+    const colors = { pending: '#c64b42', verified: '#d87727', resolved: '#39824a' };
+    const bounds = [];
+
+    points.forEach((point) => {
+        const lat = Number(point.latitude);
+        const lng = Number(point.longitude);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+
+        const marker = L.circleMarker([lat, lng], {
+            radius: 8,
+            color: '#ffffff',
+            weight: 2,
+            fillColor: colors[point.status] || '#1e3a17',
+            fillOpacity: 0.95
+        }).addTo(map);
+
+        const mapUrl = `https://www.google.com/maps?q=${encodeURIComponent(lat)},${encodeURIComponent(lng)}`;
+        marker.bindPopup(
+            `<div class="pd-map-popup"><strong>${escapeHtml(point.title)}</strong>` +
+            `<span>${escapeHtml(point.reference)} · ${escapeHtml(point.category)}</span>` +
+            `<small>${escapeHtml(point.location)}</small>` +
+            `<a href="${mapUrl}" target="_blank" rel="noopener">Open location <i class="fa-solid fa-arrow-up-right-from-square"></i></a></div>`
+        );
+        bounds.push([lat, lng]);
+    });
+
+    if (bounds.length) {
+        map.fitBounds(bounds, { padding: [28, 28], maxZoom: 15 });
+        if (bounds.length === 1) map.setZoom(14);
+    } else {
+        map.setView([10.3157, 123.8854], 13);
+    }
+
+    window.setTimeout(() => map.invalidateSize(), 150);
+})();
+</script>
+@endpush

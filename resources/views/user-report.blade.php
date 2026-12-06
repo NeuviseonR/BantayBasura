@@ -15,7 +15,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    @vite(['resources/css/user-dash.css', 'resources/css/user-report.css', 'resources/css/custom.css'])
+    @vite(['resources/css/user-dash.css', 'resources/css/user-report.css', 'resources/css/report-workflow.css', 'resources/css/custom.css'])
 </head>
 
 <body>
@@ -54,6 +54,10 @@
             <div class="page-title">
                 <h1>Report a Waste Issue</h1>
                 <p>Tell us what you found and where. Your report goes to your barangay's cleanup team.</p>
+            </div>
+            <div class="report-process-hint" style="display:flex;gap:12px;align-items:flex-start;padding:13px 15px;margin:0 0 18px;background:#f3f7f1;border:1px solid #dce8d8;border-radius:10px;color:#435a3e;font-size:12px;line-height:1.55">
+                <i class="fa-solid fa-route" style="margin-top:2px"></i>
+                <span><strong>What happens next?</strong> Your report starts as Pending review. The barangay team can verify it, work on it, ask you for more information, resolve it, or explain why it cannot be accepted. You can follow every update under <strong>My Reports</strong>.</span>
             </div>
 
             @if (session('success'))

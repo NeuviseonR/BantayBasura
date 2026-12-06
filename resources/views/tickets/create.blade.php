@@ -103,7 +103,7 @@
             <h3>What happens next?</h3>
             <ol>
                 <li><span>1</span><div><strong>Your ticket is recorded</strong><p>It will appear in your ticket history with a reference number.</p></div></li>
-                <li><span>2</span><div><strong>The team reviews it</strong><p>An Administrator, Account & Support Manager, or Purok Leader may handle your concern.</p></div></li>
+                <li><span>2</span><div><strong>The team reviews it</strong><p>An Administrator, Account & Support Manager, or Barangay Leader may handle your concern.</p></div></li>
                 <li><span>3</span><div><strong>Check back for a reply</strong><p>Please allow around 2–3 working days for an initial response. Actual response time may vary.</p></div></li>
             </ol>
             <div class="ticket-guidance-foot"><i class="fa-solid fa-circle-info"></i><p>You can have one active ticket at a time. Once it is resolved or closed, you may submit another.</p></div>

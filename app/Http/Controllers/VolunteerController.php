@@ -238,7 +238,7 @@ class VolunteerController extends Controller
             $q->whereHas('user', fn($u) => $u->where('barangay_id', $this->authenticatedUser()->barangay_id));
         }
         $apps = $q->latest()->get();
-        return view('purok.volunteer-applications', compact('apps'));
+        return view('barangay.volunteer-applications', compact('apps'));
     }
     public function review(Request $r, VolunteerApplication $application)
     {
@@ -255,7 +255,7 @@ class VolunteerController extends Controller
     }
     private function leader()
     {
-        abort_unless(in_array($this->authenticatedUser()->role, ['leader', 'admin']), 403, 'Purok Leader access required.');
+        abort_unless(in_array($this->authenticatedUser()->role, ['leader', 'barangay_leader', 'admin']), 403, 'Barangay Leader access required.');
     }
     public static function verifyRegistration(CleanupDriveRegistration $reg, string $method)
     {

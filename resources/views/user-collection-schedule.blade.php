@@ -34,10 +34,10 @@
   ];
 
   $zones = $zones ?? [
-    ['name' => 'Zone 1', 'areas' => ['Purok 1', 'Purok 2', 'Public market area'],   'team' => 'Team Alpha',   'hours' => '5:30 AM - 12:00 PM', 'vehicle' => 'Truck 1'],
-    ['name' => 'Zone 2', 'areas' => ['Purok 3', 'Purok 4', 'Barangay hall road'],   'team' => 'Team Bravo',   'hours' => '5:30 AM - 12:00 PM', 'vehicle' => 'Truck 2'],
-    ['name' => 'Zone 3', 'areas' => ['Purok 5', 'Purok 6', 'Drainage canal side'],  'team' => 'Team Charlie', 'hours' => '6:00 AM - 1:00 PM',  'vehicle' => 'Truck 3'],
-    ['name' => 'Zone 4', 'areas' => ['Purok 7', 'Coastal road', 'Beach front'],     'team' => 'Team Delta',   'hours' => '6:00 AM - 1:00 PM',  'vehicle' => 'Truck 4'],
+    ['name' => 'Zone 1', 'areas' => ['Barangay 1', 'Barangay 2', 'Public market area'],   'team' => 'Team Alpha',   'hours' => '5:30 AM - 12:00 PM', 'vehicle' => 'Truck 1'],
+    ['name' => 'Zone 2', 'areas' => ['Barangay 3', 'Barangay 4', 'Barangay hall road'],   'team' => 'Team Bravo',   'hours' => '5:30 AM - 12:00 PM', 'vehicle' => 'Truck 2'],
+    ['name' => 'Zone 3', 'areas' => ['Barangay 5', 'Barangay 6', 'Drainage canal side'],  'team' => 'Team Charlie', 'hours' => '6:00 AM - 1:00 PM',  'vehicle' => 'Truck 3'],
+    ['name' => 'Zone 4', 'areas' => ['Barangay 7', 'Coastal road', 'Beach front'],     'team' => 'Team Delta',   'hours' => '6:00 AM - 1:00 PM',  'vehicle' => 'Truck 4'],
   ];
 
   $contact = $contact ?? [

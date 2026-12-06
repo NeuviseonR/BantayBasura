@@ -2,7 +2,7 @@
 
 ## 1. Design direction
 
-Create a simple, professional, approachable interface that helps residents, volunteers, and barangay/purok staff complete tasks quickly.
+Create a simple, professional, approachable interface that helps residents, volunteers, and barangay staff complete tasks quickly.
 
 - Prioritize clarity, consistency, accessibility, and easy navigation.
 - Keep layouts calm and uncluttered. Use clear page titles, short descriptions, predictable actions, and consistent spacing.
