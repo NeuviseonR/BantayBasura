@@ -85,7 +85,10 @@ class CleanupDriveLeaderController extends Controller
         $data['attendance_code_hash'] = Hash::make($code);
         $data['attendance_code_encrypted'] = Crypt::encryptString($code);
         $data['status'] = 'scheduled';
-        CleanupDrive::create($data);
+        $drive = CleanupDrive::create($data);
+        DB::table('cleanup_drive_attendance_code_events')->insert([
+            'cleanup_drive_id' => $drive->id, 'changed_by' => Auth::id(), 'changed_at' => now(),
+        ]);
         return redirect()->route('barangay-activities-db')->with('generated_code', $code)->with('notice', 'Cleanup drive created. Keep the attendance code safe; it is shown only once.');
     }
 
@@ -119,6 +122,9 @@ class CleanupDriveLeaderController extends Controller
         abort_unless($this->canManage($drive), 403);
         abort_unless($this->calculatedStatus($drive) === 'scheduled', 422, 'Attendance codes can only be changed before the drive starts.');
         $code = Str::upper(Str::random(8));
+        DB::table('cleanup_drive_attendance_code_events')->insert([
+            'cleanup_drive_id' => $drive->id, 'changed_by' => auth()->id(), 'changed_at' => now(),
+        ]);
         $drive->update([
             'attendance_code_hash' => Hash::make($code),
             'attendance_code_encrypted' => Crypt::encryptString($code),
@@ -154,6 +160,10 @@ class CleanupDriveLeaderController extends Controller
         abort_if(!$registration->evidence()->exists(), 422, 'No photo evidence submitted.');
         abort_unless(now()->greaterThanOrEqualTo($registration->drive->end_at), 422, 'Photo evidence can only be approved after the drive ends.');
         VolunteerController::verifyRegistration($registration, 'photo');
+        $registration->evidence()->where('review_status', 'pending')->update([
+            'review_status' => 'approved', 'reviewed_by' => auth()->id(), 'reviewed_at' => now(),
+            'review_notes' => 'Approved by the Barangay Leader after attendance review.',
+        ]);
         return back()->with('notice', 'Photo evidence verified; participation points awarded.');
     }
 

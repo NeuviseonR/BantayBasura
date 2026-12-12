@@ -14,6 +14,9 @@ use App\Http\Controllers\ResidentTicketController;
 use App\Http\Controllers\AccountManagerVolunteerApplicationController;
 use App\Http\Controllers\AccountManagerDashboardController;
 use App\Http\Controllers\AccountManagerVerificationController;
+use App\Http\Controllers\AccountManagerVolunteerController;
+use App\Http\Controllers\AccountManagerAccountController;
+use App\Http\Controllers\AccountManagerAppealController;
 use App\Http\Controllers\EmailVerificationController;
 use App\Http\Controllers\ResidentAccountVerificationController;
 
@@ -123,6 +126,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/barangay-activities/{drive}/attendance-code', [CleanupDriveLeaderController::class, 'regenerate'])->name('barangay-activities-db.code');
     Route::post('/barangay-activities/registrations/{registration}/verify-photo', [CleanupDriveLeaderController::class, 'verifyPhoto'])->name('barangay-activities-db.verify-photo');
     Route::get('/barangay-activities/{drive}', [CleanupDriveLeaderController::class, 'show'])->name('barangay-activities-db.show');
+    Route::get('/barangay-evidence/{evidence}/photo', [CleanupDriveLeaderController::class, 'evidencePhoto'])->whereNumber('evidence')->name('barangay-activities-db.evidence-photo');
     Route::get('/barangay-overview', [BarangayOverviewController::class, 'index'])->name('barangay-overview');
     Route::view('/barangay-messages', 'barangay-messages')->name('barangay-messages');
     Route::view('/barangay-profile', 'barangay-profile')->name('barangay-profile');
@@ -135,10 +139,26 @@ Route::middleware('auth')->group(function () {
 */
 Route::middleware(['auth', 'account.manager'])->prefix('account-manager')->name('account-manager.')->group(function () {
     Route::get('/dashboard', [AccountManagerDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/accounts', [AccountManagerAccountController::class, 'index'])->name('accounts');
+    Route::get('/accounts/{user}', [AccountManagerAccountController::class, 'show'])->whereNumber('user')->name('accounts.show');
+    Route::post('/accounts/{user}/flag', [AccountManagerAccountController::class, 'flag'])->whereNumber('user')->name('accounts.flag');
     Route::get('/verification', [AccountManagerVerificationController::class, 'index'])->name('verification');
     Route::post('/verification', [AccountManagerVerificationController::class, 'store'])->name('verification.store');
     Route::get('/verification/{verificationCase}', [AccountManagerVerificationController::class, 'show'])->whereNumber('verificationCase')->name('verification.show');
     Route::post('/verification/{verificationCase}/decision', [AccountManagerVerificationController::class, 'update'])->whereNumber('verificationCase')->name('verification.update');
+    Route::get('/appeals', [AccountManagerAppealController::class, 'index'])->name('appeals');
+    Route::get('/appeals/{ticket}', [AccountManagerAppealController::class, 'show'])->whereNumber('ticket')->name('appeals.show');
+    Route::get('/appeals/{ticket}/attachment', [AccountManagerAppealController::class, 'attachment'])->whereNumber('ticket')->name('appeals.attachment');
+    Route::post('/appeals/{ticket}/start-review', [AccountManagerAppealController::class, 'startReview'])->whereNumber('ticket')->name('appeals.start-review');
+    Route::post('/appeals/{ticket}/request-information', [AccountManagerAppealController::class, 'requestInformation'])->whereNumber('ticket')->name('appeals.request-information');
+    Route::post('/appeals/{ticket}/decision', [AccountManagerAppealController::class, 'decide'])->whereNumber('ticket')->name('appeals.decide');
+    Route::get('/volunteers', [AccountManagerVolunteerController::class, 'index'])->name('volunteers');
+    Route::get('/volunteers/{volunteer}', [AccountManagerVolunteerController::class, 'show'])->whereNumber('volunteer')->name('volunteers.show');
+    Route::post('/volunteers/{volunteer}/flag', [AccountManagerVolunteerController::class, 'flagAccount'])->whereNumber('volunteer')->name('volunteers.flag');
+    Route::post('/volunteers/{volunteer}/points', [AccountManagerVolunteerController::class, 'adjustPoints'])->whereNumber('volunteer')->name('volunteers.points');
+    Route::get('/volunteers/{volunteer}/certificates/{certificate}', [AccountManagerVolunteerController::class, 'certificate'])->whereNumber('volunteer')->whereNumber('certificate')->name('volunteers.certificates.download');
+    Route::post('/volunteers/{volunteer}/certificates/{certificate}/resend', [AccountManagerVolunteerController::class, 'resendCertificate'])->whereNumber('volunteer')->whereNumber('certificate')->name('volunteers.certificates.resend');
+    Route::get('/volunteer-evidence/{evidence}/photo', [AccountManagerVolunteerController::class, 'evidencePhoto'])->whereNumber('evidence')->name('volunteers.evidence.photo');
     Route::get('/applications', [AccountManagerVolunteerApplicationController::class, 'index'])->name('applications');
     Route::get('/applications/{application}', [AccountManagerVolunteerApplicationController::class, 'show'])->whereNumber('application')->name('applications.show');
     Route::get('/applications/{application}/id/{side}', [AccountManagerVolunteerApplicationController::class, 'idDocument'])->whereNumber('application')->where('side', 'front|back')->name('applications.id');
@@ -156,15 +176,24 @@ Route::middleware(['auth', 'account.manager'])->group(function () {
             return redirect()->route('account-manager.applications');
         }
         if ($section === 'accounts') {
+            return redirect()->route('account-manager.accounts');
+        }
+        if ($section === 'verification') {
             return redirect()->route('account-manager.verification');
         }
+        if ($section === 'volunteers') {
+            return redirect()->route('account-manager.volunteers');
+        }
+        if ($section === 'points') {
+            return redirect()->route('account-manager.appeals');
+        }
 
-        $sections = ['dashboard', 'accounts', 'volunteers', 'points', 'tickets', 'activity', 'audit'];
+        $sections = ['dashboard', 'accounts', 'verification', 'volunteers', 'points', 'tickets', 'activity', 'audit'];
         abort_unless(in_array($section, $sections, true), 404);
 
         $titles = [
-            'dashboard' => 'Overview', 'accounts' => 'Account Review', 'volunteers' => 'Volunteer Directory',
-            'points' => 'Points & Appeals', 'tickets' => 'Ticket Center', 'activity' => 'Suspicious Activity',
+            'dashboard' => 'Overview', 'accounts' => 'Account Directory', 'verification' => 'Account Verification', 'volunteers' => 'Volunteer Records & Points',
+            'points' => 'Volunteer Point Disputes & Appeals', 'tickets' => 'Ticket Center', 'activity' => 'Suspicious Activity',
             'audit' => 'Audit Log',
         ];
 

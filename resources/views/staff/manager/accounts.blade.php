@@ -25,44 +25,6 @@
         <div><strong>Manual review does not suspend resident access</strong><p>Residents can use standard features after verifying their email. A case in this queue is an additional review record; it does not automatically block, suspend, or change the account.</p></div>
     </section>
 
-    <details class="staff-panel staff-create-case" @if ($errors->has('user_id') || $errors->has('reason') || $errors->has('details')) open @endif>
-        <summary><span><i class="fa-solid fa-flag"></i> Flag an account for review</span><i class="fa-solid fa-chevron-down"></i></summary>
-        <form method="POST" action="{{ route('account-manager.verification.store') }}" class="staff-verification-create-form">
-            @csrf
-            <div class="staff-verification-form-grid">
-                <label>Email-verified resident or volunteer account
-                    <select name="user_id" required>
-                        <option value="">Select an account</option>
-                        @foreach ($eligibleUsers as $eligibleUser)
-                            <option value="{{ $eligibleUser->id }}" @selected(old('user_id') == $eligibleUser->id)>{{ $eligibleUser->name }} — {{ $eligibleUser->email }} ({{ ucfirst($eligibleUser->role) }})</option>
-                        @endforeach
-                    </select>
-                    @error('user_id')<small class="staff-field-error">{{ $message }}</small>@enderror
-                </label>
-                <label>Reason for review
-                    <select name="reason" required>
-                        <option value="">Choose a reason</option>
-                        @foreach ($reasonLabels as $value => $label)<option value="{{ $value }}" @selected(old('reason') === $value)>{{ $label }}</option>@endforeach
-                    </select>
-                    @error('reason')<small class="staff-field-error">{{ $message }}</small>@enderror
-                </label>
-                <label>Priority
-                    <select name="priority" required>
-                        <option value="normal" @selected(old('priority', 'normal') === 'normal')>Normal</option>
-                        <option value="high" @selected(old('priority') === 'high')>High</option>
-                        <option value="urgent" @selected(old('priority') === 'urgent')>Urgent</option>
-                    </select>
-                    @error('priority')<small class="staff-field-error">{{ $message }}</small>@enderror
-                </label>
-                <label class="staff-verification-full">Review details
-                    <textarea name="details" rows="3" minlength="10" maxlength="2000" required placeholder="Describe what needs to be checked and why this account was referred.">{{ old('details') }}</textarea>
-                    @error('details')<small class="staff-field-error">{{ $message }}</small>@enderror
-                </label>
-            </div>
-            <div class="staff-verification-form-actions"><span class="staff-muted">Only create a case when there is a specific reason for additional review.</span><button class="staff-button staff-button-primary" type="submit"><i class="fa-solid fa-plus"></i> Add to review queue</button></div>
-        </form>
-    </details>
-
     <section class="staff-panel staff-table-panel">
         <div class="staff-panel-heading"><div><h2>Verification queue</h2><p>Cases are recorded with their reason, priority, reviewer, and decision history.</p></div><span class="staff-record-count">{{ $cases->total() }} {{ Str::plural('case', $cases->total()) }}</span></div>
         <form method="GET" action="{{ route('account-manager.verification') }}" class="staff-filter-row">

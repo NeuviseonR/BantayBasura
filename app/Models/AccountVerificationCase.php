@@ -10,7 +10,7 @@ class AccountVerificationCase extends Model
 {
     protected $fillable = [
         'user_id', 'status', 'priority', 'reason', 'details', 'source',
-        'flagged_by', 'reviewer_id', 'review_notes', 'requested_information', 'reviewed_at',
+        'flagged_by', 'reviewer_id', 'review_notes', 'requested_information', 'reviewed_at', 'finding',
     ];
 
     protected $casts = ['reviewed_at' => 'datetime'];

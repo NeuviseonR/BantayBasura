@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Controllers;
 use App\Models\{CleanupDrive, CleanupDriveRegistration, CleanupDriveEvidence, VolunteerApplication, VolunteerPointTransaction, VolunteerViolation, User};
+use App\Services\VolunteerCertificateService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{Auth, DB, Hash, Storage};
 use Illuminate\Validation\ValidationException;
@@ -258,11 +259,15 @@ class VolunteerController extends Controller
             abort_if($locked->verified_at, 422, 'Attendance is already verified.');
             abort_if($locked->evidence_submitted_at || $locked->evidence()->exists(), 422, 'Photo evidence has already been submitted. Only one verification method is allowed.');
 
-            if (!Hash::check(strtoupper(trim($data['code'])), $locked->drive->attendance_code_hash)) {
+            $matched = Hash::check(strtoupper(trim($data['code'])), $locked->drive->attendance_code_hash);
+            DB::table('attendance_verification_attempts')->insert([
+                'registration_id' => $locked->id, 'submitted_by' => Auth::id(), 'method' => 'code',
+                'matched' => $matched, 'attempted_at' => now(),
+            ]);
+            if (!$matched) {
                 return false;
             }
 
-            $this->verifyRegistration($locked, 'code');
             return true;
         });
 
@@ -270,6 +275,7 @@ class VolunteerController extends Controller
             return back()->withErrors(['code' => 'That attendance code is incorrect.'])->withInput();
         }
 
+        self::verifyRegistration($registration, 'code');
         return back()->with('notice', 'Attendance verified successfully.');
     }
     public function history()
@@ -337,7 +343,8 @@ class VolunteerController extends Controller
 
     public static function verifyRegistration(CleanupDriveRegistration $reg, string $method)
     {
-        DB::transaction(function () use ($reg, $method) {
+        $awardedUserId = null;
+        DB::transaction(function () use ($reg, $method, &$awardedUserId) {
             $locked = CleanupDriveRegistration::query()
                 ->with('drive')
                 ->lockForUpdate()
@@ -374,7 +381,14 @@ class VolunteerController extends Controller
                 'description' => 'Completed cleanup drive: ' . $locked->drive->title,
                 'balance_after' => $newBalance,
             ]);
+            $awardedUserId = $user->id;
         });
+        if ($awardedUserId) {
+            $awardedUser = User::find($awardedUserId);
+            if ($awardedUser && $awardedUser->volunteer_points >= 30) {
+                app(VolunteerCertificateService::class)->awardIfNew($awardedUser);
+            }
+        }
     }
 
     public static function processNoShows()
@@ -401,8 +415,8 @@ class VolunteerController extends Controller
                         }
                         $user->save();
                         $reg->update(['attendance_status' => 'no_show', 'points_deducted' => $deduct, 'penalty_processed_at' => now()]);
-                        VolunteerViolation::create(['volunteer_id' => $user->id, 'registration_id' => $reg->id, 'type' => 'missed_verification_deadline', 'description' => 'Did not submit photo or attendance code within 3 days after ' . $reg->drive->title, 'recorded_at' => now(), 'points_deducted' => $deduct]);
-                        VolunteerPointTransaction::create(['volunteer_id' => $user->id, 'registration_id' => $reg->id, 'points' => -$deduct, 'type' => 'penalty', 'description' => 'Missed attendance verification: ' . $reg->drive->title, 'balance_after' => $user->volunteer_points]);
+                        $violation = VolunteerViolation::create(['volunteer_id' => $user->id, 'registration_id' => $reg->id, 'type' => 'missed_verification_deadline', 'description' => 'Did not submit photo or attendance code within 3 days after ' . $reg->drive->title, 'recorded_at' => now(), 'points_deducted' => $deduct]);
+                        VolunteerPointTransaction::create(['volunteer_id' => $user->id, 'registration_id' => $reg->id, 'violation_id' => $violation->id, 'points' => -$deduct, 'type' => 'penalty', 'description' => 'Missed attendance verification: ' . $reg->drive->title, 'balance_after' => $user->volunteer_points]);
                     });
                 }
             });

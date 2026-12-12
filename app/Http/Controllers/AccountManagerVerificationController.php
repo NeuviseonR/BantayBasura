@@ -49,7 +49,7 @@ class AccountManagerVerificationController extends Controller
             ->get(['id', 'name', 'email', 'role', 'email_verified_at']);
 
         return view('staff.manager.accounts', [
-            'actor' => 'manager', 'section' => 'accounts', 'pageTitle' => 'Account Verification',
+            'actor' => 'manager', 'section' => 'verification', 'pageTitle' => 'Account Verification',
             'cases' => $cases, 'counts' => $counts, 'filters' => $filters, 'eligibleUsers' => $eligibleUsers,
         ]);
     }
@@ -59,7 +59,7 @@ class AccountManagerVerificationController extends Controller
         $verificationCase->load(['user.barangay', 'flagger', 'reviewer', 'events.actor']);
 
         return view('staff.manager.account-verification-show', [
-            'actor' => 'manager', 'section' => 'accounts', 'pageTitle' => 'Review Account',
+            'actor' => 'manager', 'section' => 'verification', 'pageTitle' => 'Review Account',
             'verificationCase' => $verificationCase,
         ]);
     }
@@ -110,6 +110,7 @@ class AccountManagerVerificationController extends Controller
             'decision' => ['required', Rule::in(['verified', 'needs_information', 'rejected'])],
             'review_notes' => ['required', 'string', 'min:10', 'max:2000'],
             'requested_information' => [Rule::requiredIf(fn () => $request->input('decision') === 'needs_information'), 'nullable', 'string', 'min:10', 'max:1500'],
+            'finding' => [Rule::requiredIf(fn () => in_array($request->input('decision'), ['verified', 'rejected'], true)), 'nullable', Rule::in(['no_issue', 'violation_confirmed'])],
         ], [
             'review_notes.required' => 'Please document the reason for this decision.',
             'requested_information.required' => 'Explain what information the user needs to provide.',
@@ -126,6 +127,7 @@ class AccountManagerVerificationController extends Controller
                 'review_notes' => trim($data['review_notes']),
                 'requested_information' => $data['decision'] === 'needs_information' ? trim($data['requested_information']) : null,
                 'reviewed_at' => now(),
+                'finding' => $data['decision'] === 'needs_information' ? null : ($data['finding'] ?? 'no_issue'),
             ]);
 
             AccountVerificationEvent::create([
@@ -134,7 +136,7 @@ class AccountManagerVerificationController extends Controller
                 'event_type' => 'review_decision',
                 'from_status' => $oldStatus,
                 'to_status' => $data['decision'],
-                'message' => trim($data['review_notes']),
+                'message' => trim($data['review_notes']) . ($data['decision'] === 'needs_information' ? '' : ' | Finding: ' . str_replace('_', ' ', $data['finding'] ?? 'no_issue')),
             ]);
         });
 

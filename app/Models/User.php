@@ -50,6 +50,11 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(VolunteerPointTransaction::class, 'volunteer_id');
     }
 
+    public function certificates(): HasMany
+    {
+        return $this->hasMany(VolunteerCertificate::class)->orderByDesc('awarded_at');
+    }
+
     public function supportTickets(): HasMany
     {
         return $this->hasMany(SupportTicket::class);

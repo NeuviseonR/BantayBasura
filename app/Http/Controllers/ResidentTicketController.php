@@ -96,7 +96,7 @@ class ResidentTicketController extends Controller
             'description' => ['required', 'string', 'min:20', 'max:' . config('ticketing.max_description_length', 3000)],
             'attachment' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:' . config('ticketing.max_attachment_kb', 5120)],
             'waste_report_id' => ['nullable', 'integer', 'exists:waste_reports,id'],
-            'volunteer_violation_id' => ['nullable', 'integer', 'exists:volunteer_violations,id'],
+            'volunteer_violation_id' => ['nullable', 'required_if:category,volunteer_point_dispute', 'integer', 'exists:volunteer_violations,id'],
         ], [
             'category.required' => 'Please choose what your concern is about.',
             'title.min' => 'Please use a more descriptive title (at least 5 characters).',
@@ -117,6 +117,10 @@ class ResidentTicketController extends Controller
                 'attachment' => 'Please choose either an image attachment or an existing waste report, not both.',
                 'waste_report_id' => 'Please choose either an image attachment or an existing waste report, not both.',
             ]);
+        }
+
+        if (($data['category'] ?? null) === 'volunteer_point_dispute' && empty($data['volunteer_violation_id'])) {
+            throw ValidationException::withMessages(['volunteer_violation_id' => 'Select the specific volunteer penalty you want to dispute.']);
         }
 
         if (!empty($data['volunteer_violation_id'])) {
