@@ -11,6 +11,7 @@ use App\Http\Controllers\BarangayDashboardController;
 use App\Http\Controllers\BarangayOverviewController;
 use App\Http\Controllers\BarangayReportController;
 use App\Http\Controllers\ResidentTicketController;
+use App\Http\Controllers\StaffTicketController;
 use App\Http\Controllers\AccountManagerVolunteerApplicationController;
 use App\Http\Controllers\AccountManagerDashboardController;
 use App\Http\Controllers\AccountManagerVerificationController;
@@ -19,6 +20,7 @@ use App\Http\Controllers\AccountManagerAccountController;
 use App\Http\Controllers\AccountManagerAppealController;
 use App\Http\Controllers\EmailVerificationController;
 use App\Http\Controllers\ResidentAccountVerificationController;
+use App\Http\Controllers\BarangayMessageController;
 
 /*
 |--------------------------------------------------------------------------
@@ -96,6 +98,8 @@ Route::middleware(['auth', 'verified', 'resident.volunteer'])->group(function ()
     Route::post('/user-tickets', [ResidentTicketController::class, 'store'])->middleware('throttle:5,1')->name('user-tickets.store');
     Route::get('/user-tickets/{ticket}', [ResidentTicketController::class, 'show'])->whereNumber('ticket')->name('user-tickets.show');
     Route::post('/user-tickets/{ticket}/replies', [ResidentTicketController::class, 'reply'])->middleware('throttle:10,1')->whereNumber('ticket')->name('user-tickets.reply');
+    Route::post('/user-tickets/{ticket}/confirm-close', [StaffTicketController::class, 'confirmClose'])->whereNumber('ticket')->name('user-tickets.confirm-close');
+    Route::post('/user-tickets/{ticket}/reopen', [StaffTicketController::class, 'reopen'])->whereNumber('ticket')->name('user-tickets.reopen');
     Route::get('/user-tickets/{ticket}/attachment', [ResidentTicketController::class, 'attachment'])->whereNumber('ticket')->name('user-tickets.attachment');
     Route::redirect('/user-messages', '/user-tickets')->name('user-messages');
 
@@ -113,6 +117,24 @@ Route::middleware(['auth', 'verified', 'resident.volunteer'])->group(function ()
 Route::middleware('auth')->group(function () {
     Route::get('/barangay-dash', [BarangayDashboardController::class, 'index'])->name('barangay-dash');
     Route::middleware('leader')->group(function () {
+        Route::get('/barangay-messages', [BarangayMessageController::class, 'index'])->name('barangay-messages');
+        Route::get('/barangay-messages/data', [BarangayMessageController::class, 'data'])->name('barangay-messages.data');
+        Route::post('/barangay-messages/direct', [BarangayMessageController::class, 'startDirect'])->middleware('throttle:20,1')->name('barangay-messages.direct');
+        Route::get('/barangay-messages/{conversation}/messages', [BarangayMessageController::class, 'messages'])->whereNumber('conversation')->name('barangay-messages.messages');
+        Route::post('/barangay-messages/{conversation}/messages', [BarangayMessageController::class, 'send'])->middleware('throttle:30,1')->whereNumber('conversation')->name('barangay-messages.send');
+        Route::post('/barangay-messages/{conversation}/read', [BarangayMessageController::class, 'markRead'])->whereNumber('conversation')->name('barangay-messages.read');
+        Route::patch('/barangay-messages/messages/{message}', [BarangayMessageController::class, 'edit'])->whereNumber('message')->name('barangay-messages.edit');
+        Route::delete('/barangay-messages/messages/{message}', [BarangayMessageController::class, 'delete'])->whereNumber('message')->name('barangay-messages.delete');
+
+        Route::get('/barangay-tickets', [StaffTicketController::class, 'leaderIndex'])->name('barangay-tickets.index');
+        Route::get('/barangay-tickets/{ticket}', [StaffTicketController::class, 'leaderShow'])->whereNumber('ticket')->name('barangay-tickets.show');
+        Route::post('/barangay-tickets/{ticket}/request-information', [StaffTicketController::class, 'requestInformation'])->whereNumber('ticket')->name('barangay-tickets.request-information');
+        Route::post('/barangay-tickets/{ticket}/reply', [StaffTicketController::class, 'leaderReply'])->whereNumber('ticket')->name('barangay-tickets.reply');
+        Route::post('/barangay-tickets/{ticket}/discussion', [StaffTicketController::class, 'internalMessage'])->whereNumber('ticket')->name('barangay-tickets.discussion');
+        Route::post('/barangay-tickets/{ticket}/notes', [StaffTicketController::class, 'addNote'])->whereNumber('ticket')->name('barangay-tickets.notes');
+        Route::post('/barangay-tickets/{ticket}/resolve', [StaffTicketController::class, 'resolve'])->whereNumber('ticket')->name('barangay-tickets.resolve');
+        Route::post('/barangay-tickets/{ticket}/return', [StaffTicketController::class, 'returnToManager'])->whereNumber('ticket')->name('barangay-tickets.return');
+        Route::get('/barangay-tickets/{ticket}/attachment', [StaffTicketController::class, 'attachment'])->whereNumber('ticket')->name('barangay-tickets.attachment');
         Route::get('/barangay-reports', [BarangayReportController::class, 'index'])->name('barangay-reports');
         Route::get('/barangay-reports/export', [BarangayReportController::class, 'export'])->name('barangay-reports.export');
         Route::get('/barangay-reports/{report}', [BarangayReportController::class, 'show'])->whereNumber('report')->name('barangay-reports.show');
@@ -128,7 +150,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/barangay-activities/{drive}', [CleanupDriveLeaderController::class, 'show'])->name('barangay-activities-db.show');
     Route::get('/barangay-evidence/{evidence}/photo', [CleanupDriveLeaderController::class, 'evidencePhoto'])->whereNumber('evidence')->name('barangay-activities-db.evidence-photo');
     Route::get('/barangay-overview', [BarangayOverviewController::class, 'index'])->name('barangay-overview');
-    Route::view('/barangay-messages', 'barangay-messages')->name('barangay-messages');
     Route::view('/barangay-profile', 'barangay-profile')->name('barangay-profile');
 });
 
@@ -146,6 +167,18 @@ Route::middleware(['auth', 'account.manager'])->prefix('account-manager')->name(
     Route::post('/verification', [AccountManagerVerificationController::class, 'store'])->name('verification.store');
     Route::get('/verification/{verificationCase}', [AccountManagerVerificationController::class, 'show'])->whereNumber('verificationCase')->name('verification.show');
     Route::post('/verification/{verificationCase}/decision', [AccountManagerVerificationController::class, 'update'])->whereNumber('verificationCase')->name('verification.update');
+    Route::get('/tickets', [StaffTicketController::class, 'managerIndex'])->name('tickets');
+    Route::get('/tickets/export', [StaffTicketController::class, 'managerExport'])->name('tickets.export');
+    Route::get('/tickets/{ticket}', [StaffTicketController::class, 'managerShow'])->whereNumber('ticket')->name('tickets.show');
+    Route::post('/tickets/{ticket}/priority', [StaffTicketController::class, 'updatePriority'])->whereNumber('ticket')->name('tickets.priority');
+    Route::post('/tickets/{ticket}/start-review', [StaffTicketController::class, 'startReview'])->whereNumber('ticket')->name('tickets.start-review');
+    Route::post('/tickets/{ticket}/forward', [StaffTicketController::class, 'forward'])->whereNumber('ticket')->name('tickets.forward');
+    Route::post('/tickets/{ticket}/reply', [StaffTicketController::class, 'managerReply'])->whereNumber('ticket')->name('tickets.reply');
+    Route::post('/tickets/{ticket}/discussion', [StaffTicketController::class, 'internalMessage'])->whereNumber('ticket')->name('tickets.discussion');
+    Route::post('/tickets/{ticket}/notes', [StaffTicketController::class, 'addNote'])->whereNumber('ticket')->name('tickets.notes');
+    Route::post('/tickets/{ticket}/request-information', [StaffTicketController::class, 'requestInformation'])->whereNumber('ticket')->name('tickets.request-information');
+    Route::post('/tickets/{ticket}/resolve', [StaffTicketController::class, 'resolve'])->whereNumber('ticket')->name('tickets.resolve');
+    Route::get('/tickets/{ticket}/attachment', [StaffTicketController::class, 'attachment'])->whereNumber('ticket')->name('tickets.attachment');
     Route::get('/appeals', [AccountManagerAppealController::class, 'index'])->name('appeals');
     Route::get('/appeals/{ticket}', [AccountManagerAppealController::class, 'show'])->whereNumber('ticket')->name('appeals.show');
     Route::get('/appeals/{ticket}/attachment', [AccountManagerAppealController::class, 'attachment'])->whereNumber('ticket')->name('appeals.attachment');
@@ -186,6 +219,9 @@ Route::middleware(['auth', 'account.manager'])->group(function () {
         }
         if ($section === 'points') {
             return redirect()->route('account-manager.appeals');
+        }
+        if ($section === 'tickets') {
+            return redirect()->route('account-manager.tickets');
         }
 
         $sections = ['dashboard', 'accounts', 'verification', 'volunteers', 'points', 'tickets', 'activity', 'audit'];

@@ -60,7 +60,7 @@
             </label>
             <select name="status" aria-label="Filter by status">
                 <option value="">All statuses</option>
-                @foreach (['open' => 'Open', 'in_progress' => 'In Progress', 'waiting_for_user' => 'Waiting for You', 'resolved' => 'Resolved', 'closed' => 'Closed'] as $value => $label)
+                @foreach (['open' => 'Open', 'under_review' => 'Under Review', 'forwarded' => 'Forwarded to Barangay', 'in_progress' => 'In Progress', 'waiting_for_user' => 'Waiting for You', 'resolved' => 'Resolved', 'closed' => 'Closed'] as $value => $label)
                     <option value="{{ $value }}" @selected(($filters['status'] ?? '') === $value)>{{ $label }}</option>
                 @endforeach
             </select>

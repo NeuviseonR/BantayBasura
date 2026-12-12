@@ -19,8 +19,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  @vite(['resources/css/user-dash.css', 'resources/css/barangay-dash.css', 'resources/css/barangay-pages.css', 'resources/css/custom.css', 'resources/css/barangay-activities-db.css', 'resources/css/barangay-drive-review.css', 'resources/css/report-workflow.css'])
+  @vite(['resources/css/user-dash.css', 'resources/css/barangay-dash.css', 'resources/css/barangay-pages.css', 'resources/css/custom.css', 'resources/css/barangay-activities-db.css', 'resources/css/barangay-drive-review.css', 'resources/css/report-workflow.css', 'resources/css/user-tickets.css'])
   @stack('head')
+  @vite(['resources/css/design-system.css'])
 </head>
 <body>
 
@@ -123,7 +124,7 @@
     });
 
     // Mobile menu
-    $('menuToggle').addEventListener('click', () => $('navList').classList.toggle('active'));
+    $('menuToggle').addEventListener('click', () => { const nav = $('navList'); nav.classList.toggle('active'); $('menuToggle').setAttribute('aria-expanded', nav.classList.contains('active') ? 'true' : 'false'); });
 
     // Barangay label helper for pages that display the assigned barangay
     const barangaySel = $('barangaySelect');

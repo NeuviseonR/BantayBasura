@@ -7,6 +7,7 @@
     @vite(['resources/css/app.css'])
     @stack('styles')
     @vite(['resources/css/custom.css'])
+    @vite(['resources/css/design-system.css'])
 </head>
 <body>
     <div class="header">

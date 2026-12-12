@@ -63,6 +63,8 @@
                     <div class="ticket-form-alert" id="ticketReplyProfanityAlert" role="alert" hidden><i class="fa-solid fa-triangle-exclamation"></i><span>Please remove inappropriate or prohibited language before sending. Your text will remain in the form.</span></div>
                     <div class="ticket-reply-actions"><small>Replies are saved as part of this ticket and cannot be deleted.</small><button type="submit" class="ticket-button ticket-button-primary"><i class="fa-regular fa-paper-plane"></i> Send Reply</button></div>
                 </form>
+                @elseif (!$ticket->volunteer_violation_id && $ticket->status === 'resolved' && $ticket->resolved_at && $ticket->resolved_at->gte(now()->subDays(3)))
+                <div class="ticket-closed-notice"><i class="fa-solid fa-circle-check"></i><div><strong>Your ticket has been marked resolved.</strong><p>If the concern has not been addressed, you may reopen it within three days.</p><div class="ticket-reply-actions"><form method="POST" action="{{ route('user-tickets.confirm-close',$ticket) }}">@csrf<button type="submit" class="ticket-button ticket-button-secondary">Confirm resolution & close</button></form><form method="POST" action="{{ route('user-tickets.reopen',$ticket) }}">@csrf<button type="submit" class="ticket-button ticket-button-primary">Reopen ticket</button></form></div></div></div>
             @else
                 <div class="ticket-closed-notice"><i class="fa-solid fa-lock"></i><div><strong>This ticket is {{ $ticket->status_label }}.</strong><p>It is now read-only. You can still view the full conversation, but you cannot send additional replies or edit the original submission.</p></div></div>
             @endif

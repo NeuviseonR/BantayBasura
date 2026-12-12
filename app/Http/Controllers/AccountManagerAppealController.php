@@ -127,6 +127,7 @@ class AccountManagerAppealController extends Controller
             abort_unless($violation->status === 'appealed', 422, 'This appeal has already received a final decision.');
             abort_unless($locked->status === 'open' || $locked->status === 'in_progress', 422, 'This appeal is awaiting a volunteer response.');
             $locked->update(['status' => 'in_progress']);
+            \App\Models\SupportTicketActivityLog::create(['ticket_id'=>$locked->id,'actor_id'=>auth()->id(),'action'=>'appeal_review_started','details'=>'Account & Support Manager started reviewing the volunteer penalty appeal.','created_at'=>now()]);
         });
 
         return back()->with('success', 'The appeal has been marked as under review.');
@@ -149,7 +150,9 @@ class AccountManagerAppealController extends Controller
                 'sender_role' => auth()->user()->role,
                 'body' => trim($data['message']),
             ]);
-            $locked->update(['status' => 'waiting_for_user']);
+            $locked->first_response_at ??= now();
+            $locked->update(['status' => 'waiting_for_user', 'first_response_at' => $locked->first_response_at]);
+            \App\Models\SupportTicketActivityLog::create(['ticket_id'=>$locked->id,'actor_id'=>auth()->id(),'action'=>'appeal_information_requested','details'=>'Additional information requested through the volunteer appeal workflow.','created_at'=>now()]);
         });
 
         return back()->with('success', 'Your request for additional information has been sent to the volunteer.');
@@ -247,7 +250,9 @@ class AccountManagerAppealController extends Controller
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
-            $lockedTicket->update(['status' => 'resolved', 'resolved_at' => now()]);
+            $lockedTicket->first_response_at ??= now();
+            $lockedTicket->update(['status' => 'resolved', 'resolved_at' => now(), 'first_response_at' => $lockedTicket->first_response_at]);
+            \App\Models\SupportTicketActivityLog::create(['ticket_id'=>$lockedTicket->id,'actor_id'=>auth()->id(),'action'=>'appeal_decided','details'=>'Volunteer penalty appeal received a formal decision.','created_at'=>now()]);
 
             return ['email' => $volunteer->email, 'restore' => $restore, 'decision' => $data['decision'], 'volunteer_id' => $volunteer->id];
         });

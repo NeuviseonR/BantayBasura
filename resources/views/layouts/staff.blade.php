@@ -38,6 +38,7 @@
         'applications' => 'account-manager.applications',
         'volunteers' => 'account-manager.volunteers',
         'points' => 'account-manager.appeals',
+        'tickets' => 'account-manager.tickets',
     ];
 @endphp
 <!DOCTYPE html>
@@ -53,6 +54,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     @vite(['resources/css/user-dash.css', 'resources/css/staff-dashboards.css', 'resources/js/staff-dashboards.js'])
+    @vite(['resources/css/design-system.css'])
 </head>
 
 <body class="staff-body">
@@ -61,9 +63,9 @@
             href="{{ $actor === 'manager' ? route('account-manager.dashboard') : route($baseRoute, ['section' => 'dashboard']) }}">
             <span class="staff-brand-mark"><i class="fa-solid fa-leaf"></i></span>
             <span class="staff-brand-name">Bantay<br>Basura</span>
-            <button type="button" class="staff-mobile-close" data-sidebar-close aria-label="Close navigation"><i
-                    class="fa-solid fa-xmark"></i></button>
         </a>
+        <button type="button" class="staff-mobile-close" data-sidebar-close aria-label="Close navigation"><i
+                class="fa-solid fa-xmark"></i></button>
         <div class="staff-workspace-label">{{ $actorLabel }} workspace</div>
         <nav class="staff-nav" aria-label="Main navigation">
             <span class="staff-nav-caption">WORKSPACE</span>
@@ -80,9 +82,9 @@
         <div class="staff-sidebar-bottom">
             @if (
                 $actor === 'manager' &&
-                    in_array($section, ['applications', 'dashboard', 'accounts', 'verification', 'volunteers', 'points'], true))
+                    in_array($section, ['applications', 'dashboard', 'accounts', 'verification', 'volunteers', 'points', 'tickets'], true))
                 <div class="staff-prototype-note"><i class="fa-solid fa-shield-check"></i><span><strong>Live
-                            data</strong><small>{{ $section === 'applications' ? 'Database-connected applications' : ($section === 'accounts' ? 'Database-connected account directory' : ($section === 'verification' ? 'Database-connected review queue' : ($section === 'volunteers' ? 'Database-connected volunteer records' : ($section === 'points' ? 'Database-connected appeal reviews' : 'Database-connected dashboard')))) }}</small></span>
+                            data</strong><small>{{ $section === 'applications' ? 'Database-connected applications' : ($section === 'accounts' ? 'Database-connected account directory' : ($section === 'verification' ? 'Database-connected review queue' : ($section === 'volunteers' ? 'Database-connected volunteer records' : ($section === 'points' ? 'Database-connected appeal reviews' : ($section === 'tickets' ? 'Database-connected ticket center' : 'Database-connected dashboard'))))) }}</small></span>
                 </div>
             @else
                 <div class="staff-prototype-note"><i class="fa-solid fa-flask"></i><span><strong>Prototype
@@ -112,9 +114,9 @@
             <div class="staff-top-actions">
                 @if (
                     $actor === 'manager' &&
-                        in_array($section, ['applications', 'dashboard', 'accounts', 'verification', 'volunteers', 'points'], true))
+                        in_array($section, ['applications', 'dashboard', 'accounts', 'verification', 'volunteers', 'points', 'tickets'], true))
                     <span class="staff-demo-pill live"><i class="fa-solid fa-circle-check"></i>
-                    {{ $section === 'applications' ? 'Live review' : ($section === 'accounts' || $section === 'verification' ? 'Live review' : ($section === 'volunteers' ? 'Live records' : ($section === 'points' ? 'Live appeals' : 'Live data'))) }}</span>@else<span
+                    {{ $section === 'applications' ? 'Live review' : ($section === 'accounts' || $section === 'verification' ? 'Live review' : ($section === 'volunteers' ? 'Live records' : ($section === 'points' ? 'Live appeals' : ($section === 'tickets' ? 'Live tickets' : 'Live data')))) }}</span>@else<span
                         class="staff-demo-pill"><i class="fa-solid fa-circle-info"></i> Preview data</span>
                 @endif
                 <button type="button" class="staff-icon-button" aria-label="Notifications"
@@ -139,10 +141,10 @@
                     <div class="staff-prototype-footer staff-live-footer"><i class="fa-solid fa-database"></i> Volunteer
                         profiles, participation, evidence, point transactions, and certificate records are connected to
                         the database.</div>
+                @elseif ($actor === 'manager' && $section === 'tickets')
+                    <div class="staff-prototype-footer staff-live-footer"><i class="fa-solid fa-database"></i> Ticket conversations, forwarding assignments, private discussions, internal notes and activity history are database-connected.</div>
                 @elseif ($actor === 'manager' && $section === 'dashboard')
-                    <div class="staff-prototype-footer staff-live-footer"><i class="fa-solid fa-database"></i> Dashboard
-                        figures and recent records are retrieved from your database. Ticket and appeal management
-                        actions are still under development.</div>
+                    <div class="staff-prototype-footer staff-live-footer"><i class="fa-solid fa-database"></i> Dashboard figures and recent records are retrieved from your database.</div>
                 @else
                     <div class="staff-prototype-footer"><i class="fa-solid fa-circle-info"></i> Prototype preview only.
                         Sample records and actions are not connected to the database yet.</div>
@@ -151,6 +153,7 @@
         </main>
     </div>
     <div class="staff-toast" id="staffToast" role="status" aria-live="polite"></div>
+    @stack('scripts')
 </body>
 
 </html>

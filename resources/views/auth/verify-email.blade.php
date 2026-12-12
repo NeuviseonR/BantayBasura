@@ -4,6 +4,7 @@
     <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Verify your email | Bantay Basura</title>
     @vite(['resources/css/login.css'])
+    @vite(['resources/css/design-system.css'])
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         body{min-height:100vh;display:grid;place-items:center;background:#f5f7f1;font-family:Inter,Arial,sans-serif;color:#183516;padding:24px}

@@ -28,3 +28,18 @@ Schedule::call(function () {
     ->timezone('Asia/Manila')
     ->name('cleanup-drive-status-sync')
     ->withoutOverlapping();
+
+// Automatically close resolved support tickets after the resident's three-day confirmation window.
+Schedule::call(function () {
+    $expiredTickets = \App\Models\SupportTicket::where('status', 'resolved')
+        ->whereNotNull('resolved_at')
+        ->where('resolved_at', '<=', now()->subDays(3))
+        ->get();
+    foreach ($expiredTickets as $ticket) {
+        $ticket->update(['status' => 'closed', 'closed_at' => now()]);
+        \App\Models\SupportTicketActivityLog::create([
+            'ticket_id' => $ticket->id, 'actor_id' => null, 'action' => 'auto_closed',
+            'details' => 'Automatically closed after the three-day resolution confirmation period.', 'created_at' => now(),
+        ]);
+    }
+})->dailyAt('00:20')->timezone('Asia/Manila')->name('support-ticket-auto-close')->withoutOverlapping();

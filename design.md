@@ -189,3 +189,44 @@ Existing radius tokens:
 ## 14. Implementation note
 
 Treat the existing CSS variables and component patterns as the starting point. Reuse and consolidate them instead of creating a different visual system for every page. Where current pages conflict, prefer the shared rules in this document: a consistent sans-serif typeface, the established green/orange palette, white or softly tinted surfaces, thin borders, modest corner radii, accessible controls, icon-led UI, and **no gradients**.
+
+
+## Support Ticket Workflow (Database-Connected)
+
+### User-facing ticketing
+- Residents and volunteers continue to submit tickets through the existing Support Tickets pages. Existing categories, text moderation, attachment handling, linked waste reports, volunteer penalty appeals, one-active-ticket rule, and original-submission lock are preserved.
+- Every newly submitted ticket enters the Account & Support Manager queue first. Its barangay is snapshotted from the linked waste report when one is attached; otherwise it is taken from the submitter's account. Later profile changes do not silently change ticket access.
+- Residents and volunteers continue their conversation in the original ticket. Staff replies, information requests, resolution summaries, and reopening remain attached to that ticket.
+
+### Account & Support Manager
+- The Ticket Center is database-connected and supports search, category/status/priority filters, ticket details, public replies, information requests, internal notes, resolution, and assignment history.
+- The manager may forward a ticket to one Barangay Leader or all leaders assigned to the ticket's barangay. Forwarding requires a reason and may include instructions and priority.
+- For group assignments, the manager selects a response coordinator. All assigned leaders can use the private internal discussion, while only the coordinator can send the official group response or finalize resolution.
+- The manager can view private group discussion, internal notes, potential duplicate tickets, and ticket activity. Potential duplicates are suggestions only; tickets are not automatically merged.
+
+### Barangay Leader
+- A Support Tickets tab displays only tickets actively assigned to the signed-in leader. The server verifies both the ticket's barangay and the leader's active assignment for every ticket, message, discussion, and attachment request.
+- Individual assignments are visible only to the selected leader. Group assignments are visible only to the leaders explicitly recorded as recipients at forwarding time.
+- Group discussion is private and separate from the resident-facing ticket conversation. Leaders can request more information, add internal notes, send official responses when authorized, resolve a ticket, or return it to the manager with a reason.
+- When a group response coordinator returns a ticket, an active remaining group member is promoted to coordinator.
+
+### Status, resolution, and records
+- Ticket statuses include Open, Under Review, Forwarded, In Progress, Waiting for Resident, Resolved, and Closed.
+- A resolution summary is included in the public ticket conversation. The ticket owner can confirm closure or reopen the ticket within three days. Resolved tickets that remain unconfirmed are automatically closed by the scheduled task after that period.
+- Assignment records, internal messages, internal notes, and activity logs are stored separately from the public conversation. Private content is never rendered in the resident/volunteer ticket view.
+- The existing volunteer penalty appeal workflow remains separate and continues to use the original support ticket conversation and review process.
+
+### Visual consistency
+- Staff ticket pages use the existing staff dashboard layout and typography. Barangay Leader ticket pages use the existing barangay dashboard layout and the established ticket component styles. No existing dashboard header or sidebar structure is replaced.
+
+
+## Barangay Leader Messaging (Database-Connected)
+
+- Barangay Leader Messages is a private coordination space for accounts with the `leader` or `barangay_leader` role and an assigned barangay.
+- The system provides one shared Barangay Leaders Group conversation per barangay and one-to-one conversations between leaders in that same barangay.
+- The server validates the signed-in leader's barangay and conversation membership for every conversation, message, edit, delete, and read-status request. A leader cannot discover or access another barangay's leaders or conversations.
+- Messages are stored in the `leader_messages` table. Users may edit or delete only messages they sent. Deletion replaces the message body with a deleted-message marker while retaining the conversation history.
+- Conversation membership and per-user read timestamps are stored in `leader_conversation_participants`; unread counts are calculated from messages received after the participant's last-read timestamp.
+- The interface supports searching the conversation list, opening private chats, loading older messages, sending with Enter (Shift+Enter creates a line break), and periodic refresh for new messages.
+- The messaging interface uses the established Barangay Leader dashboard palette, Inter typography, white card surfaces, restrained borders, and responsive mobile layout.
+- This is database-backed polling, not WebSocket/live presence. Messages refresh periodically while the page is open.

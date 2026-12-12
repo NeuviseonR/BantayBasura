@@ -24,7 +24,7 @@ class ResidentTicketController extends Controller
 
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
-            'status' => ['nullable', Rule::in(['open', 'in_progress', 'waiting_for_user', 'resolved', 'closed'])],
+            'status' => ['nullable', Rule::in(['open', 'under_review', 'forwarded', 'in_progress', 'waiting_for_user', 'resolved', 'closed'])],
             'category' => ['nullable', Rule::in(array_keys(config('ticketing.categories', [])))],
             'sort' => ['nullable', Rule::in(['newest', 'oldest'])],
         ]);
@@ -174,8 +174,13 @@ class ResidentTicketController extends Controller
                 $attachmentMime = $file->getMimeType();
             }
 
+            $ticketBarangayId = !empty($data['waste_report_id'])
+                ? $user->wasteReports()->whereKey($data['waste_report_id'])->value('barangay_id')
+                : $user->barangay_id;
+
             $ticket = SupportTicket::create([
                 'user_id' => $user->id,
+                'barangay_id' => $ticketBarangayId ?: $user->barangay_id,
                 'waste_report_id' => $data['waste_report_id'] ?? null,
                 'volunteer_violation_id' => $data['volunteer_violation_id'] ?? null,
                 'category' => $data['category'],
@@ -186,6 +191,8 @@ class ResidentTicketController extends Controller
                 'attachment_mime_type' => $attachmentMime,
                 'status' => 'open',
             ]);
+
+            \App\Models\SupportTicketActivityLog::create(['ticket_id'=>$ticket->id,'actor_id'=>$user->id,'action'=>'submitted','details'=>'Ticket submitted by resident or volunteer.','created_at'=>now()]);
 
             if ($ticket->volunteer_violation_id) {
                 \App\Models\VolunteerViolation::whereKey($ticket->volunteer_violation_id)->update(['status' => 'appealed']);
@@ -236,9 +243,11 @@ class ResidentTicketController extends Controller
             'sender_role' => $user->role,
             'body' => trim($data['body']),
         ]);
+        \App\Models\SupportTicketActivityLog::create(['ticket_id'=>$ticket->id,'actor_id'=>$user->id,'action'=>'resident_reply','details'=>'Ticket owner added a reply.','created_at'=>now()]);
 
         if ($ticket->status === 'waiting_for_user') {
-            $ticket->status = 'open';
+            $hasActiveLeaderAssignment = $ticket->assignments()->whereNull('returned_at')->exists();
+            $ticket->status = $hasActiveLeaderAssignment ? 'in_progress' : 'open';
         }
         $ticket->save();
         $ticket->touch();

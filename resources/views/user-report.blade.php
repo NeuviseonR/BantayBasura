@@ -16,6 +16,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     @vite(['resources/css/user-dash.css', 'resources/css/user-report.css', 'resources/css/report-workflow.css', 'resources/css/custom.css'])
+    @vite(['resources/css/design-system.css'])
 </head>
 
 <body>
@@ -228,7 +229,7 @@
         // Mobile menu
         const menuToggle = document.getElementById('menuToggle');
         const navList = document.getElementById('navList');
-        if (menuToggle && navList) menuToggle.addEventListener('click', () => navList.classList.toggle('active'));
+        if (menuToggle && navList) menuToggle.addEventListener('click', () => { navList.classList.toggle('active'); menuToggle.setAttribute('aria-expanded', navList.classList.contains('active') ? 'true' : 'false'); });
 
         // Description counter
         const desc = document.getElementById('description');

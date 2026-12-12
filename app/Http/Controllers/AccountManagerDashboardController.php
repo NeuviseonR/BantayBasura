@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\SupportTicket;
+use App\Models\SupportTicketAssignment;
 use App\Models\AccountVerificationCase;
 use App\Models\User;
 use App\Models\VolunteerApplication;
@@ -17,7 +18,7 @@ class AccountManagerDashboardController extends Controller
      */
     public function index(): View
     {
-        $activeTicketStatuses = ['open', 'in_progress', 'waiting_for_user'];
+        $activeTicketStatuses = ['open', 'under_review', 'forwarded', 'in_progress', 'waiting_for_user'];
 
         $pendingApplications = VolunteerApplication::query()
             ->where('status', 'pending')
@@ -41,17 +42,16 @@ class AccountManagerDashboardController extends Controller
             ->count();
 
         $unassignedTickets = SupportTicket::query()
-            ->where('status', 'open')
-            ->whereNull('assigned_to')
+            ->whereIn('status', ['open','under_review'])
+            ->whereDoesntHave('assignments', fn ($query) => $query->whereNull('returned_at'))
             ->count();
 
         $ticketWorkload = [
-            'open' => SupportTicket::where('status', 'open')->count(),
+            'open' => SupportTicket::whereIn('status', ['open','under_review'])->count(),
             'in_progress' => SupportTicket::where('status', 'in_progress')->count(),
+            'forwarded' => SupportTicketAssignment::whereNull('returned_at')->whereHas('ticket', fn ($query) => $query->whereIn('status', $activeTicketStatuses))->distinct('ticket_id')->count('ticket_id'),
             'waiting_for_user' => SupportTicket::where('status', 'waiting_for_user')->count(),
-            'assigned' => SupportTicket::whereIn('status', $activeTicketStatuses)
-                ->whereNotNull('assigned_to')
-                ->count(),
+            'assigned' => SupportTicketAssignment::whereNull('returned_at')->whereHas('ticket', fn ($query) => $query->whereIn('status', $activeTicketStatuses))->distinct('ticket_id')->count('ticket_id'),
         ];
 
         $recentApplications = VolunteerApplication::query()

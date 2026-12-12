@@ -8,7 +8,7 @@
         <div>
             <span class="pd-eyebrow"><i class="fa-solid fa-leaf"></i> Barangay operations</span>
             <h1>Barangay Dashboard</h1>
-            <p>Your action center for reports, volunteer reviews, and upcoming cleanup work.</p>
+            <p>Your action center for reports, forwarded support tickets, volunteer reviews, and upcoming cleanup work.</p>
         </div>
         <div class="pd-heading-actions">
             <span class="pd-location"><i class="fa-solid fa-location-dot"></i> {{ $barangayName }}</span>

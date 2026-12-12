@@ -24,6 +24,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Font Awesome Icons -->
     @vite(['resources/css/user-dash.css', 'resources/css/custom.css'])
+    @vite(['resources/css/design-system.css'])
 </head>
 
 <body>
@@ -290,7 +291,9 @@
 
     <script>
         document.getElementById('menuToggle').addEventListener('click', function() {
-            document.getElementById('navList').classList.toggle('active');
+            const navList = document.getElementById('navList');
+      navList.classList.toggle('active');
+      this.setAttribute('aria-expanded', navList.classList.contains('active') ? 'true' : 'false');
         });
     </script>
 </body>

@@ -3,6 +3,7 @@
 <head>
     <title>My Website</title>
     @vite(['resources/css/app.css', 'resources/css/custom.css'])
+    @vite(['resources/css/design-system.css'])
 </head>
 <body>
     <div class="header">

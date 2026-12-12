@@ -5,7 +5,7 @@
                 <i class="fa-solid fa-leaf"></i>
             </div>
             <div class="brand-name">Bantay<br>Basura</div>
-            <button class="mobile-menu-toggle" id="menuToggle">
+            <button class="mobile-menu-toggle" id="menuToggle" type="button" aria-label="Toggle navigation" aria-controls="navList" aria-expanded="false">
                 <i class="fa-solid fa-bars"></i>
             </button>
         </div>
@@ -24,6 +24,9 @@
                 <li class="nav-item {{ request()->routeIs('barangay-activities-db*') ? 'active' : '' }}">
                     <a href="{{ route('barangay-activities-db') }}"><i class="fa-solid fa-people-group"></i> Cleanup
                         Activities</a>
+                </li>
+                <li class="nav-item {{ request()->routeIs('barangay-tickets.*') ? 'active' : '' }}">
+                    <a href="{{ route('barangay-tickets.index') }}"><i class="fa-solid fa-ticket"></i> Support Tickets</a>
                 </li>
                 <li class="nav-item {{ request()->routeIs('barangay-messages') ? 'active' : '' }}">
                     <a href="{{ route('barangay-messages') }}"><i class="fa-regular fa-comment"></i> Messages</a>

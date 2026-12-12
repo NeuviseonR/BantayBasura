@@ -10,6 +10,10 @@ class SupportTicket extends Model
 {
     protected $fillable = [
         'user_id',
+        'barangay_id',
+        'priority',
+        'resolution_summary',
+        'first_response_at',
         'waste_report_id',
         'volunteer_violation_id',
         'category',
@@ -27,6 +31,7 @@ class SupportTicket extends Model
     protected $casts = [
         'resolved_at' => 'datetime',
         'closed_at' => 'datetime',
+        'first_response_at' => 'datetime',
     ];
 
     public function user(): BelongsTo
@@ -48,6 +53,12 @@ class SupportTicket extends Model
     {
         return $this->belongsTo(User::class, 'assigned_to');
     }
+
+    public function assignments(): HasMany { return $this->hasMany(SupportTicketAssignment::class, 'ticket_id'); }
+    public function internalMessages(): HasMany { return $this->hasMany(SupportTicketInternalMessage::class, 'ticket_id')->orderBy('created_at'); }
+    public function internalNotes(): HasMany { return $this->hasMany(SupportTicketInternalNote::class, 'ticket_id')->latest(); }
+    public function activityLogs(): HasMany { return $this->hasMany(SupportTicketActivityLog::class, 'ticket_id')->latest(); }
+    public function barangay(): BelongsTo { return $this->belongsTo(Barangay::class); }
 
     public function messages(): HasMany
     {
@@ -72,8 +83,34 @@ class SupportTicket extends Model
     public function getStatusLabelAttribute(): string
     {
         return match ($this->status) {
+            'under_review' => 'Under Review',
+            'forwarded' => 'Forwarded to Barangay',
             'in_progress' => 'In Progress',
             'waiting_for_user' => 'Waiting for You',
+            'waiting_for_resident' => 'Waiting for You',
+            'resolved' => 'Resolved',
+            'closed' => 'Closed',
+            default => 'Open',
+        };
+    }
+
+    public function getResponseDeadlineAttribute(): ?\Illuminate\Support\Carbon
+    {
+        return $this->created_at?->copy()->addWeekdays((int) config('ticketing.response_wait_days', 2));
+    }
+
+    public function getResponseOverdueAttribute(): bool
+    {
+        return !$this->first_response_at && $this->response_deadline && now()->greaterThan($this->response_deadline);
+    }
+
+    public function getStaffStatusLabelAttribute(): string
+    {
+        return match ($this->status) {
+            'under_review' => 'Under Review',
+            'forwarded' => 'Forwarded to Barangay',
+            'in_progress' => 'In Progress',
+            'waiting_for_user', 'waiting_for_resident' => 'Waiting for Resident',
             'resolved' => 'Resolved',
             'closed' => 'Closed',
             default => 'Open',

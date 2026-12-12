@@ -22,7 +22,7 @@ return [
     ],
 
     // A ticket remains active until staff resolve or close it.
-    'active_statuses' => ['open', 'in_progress', 'waiting_for_user'],
+    'active_statuses' => ['open', 'under_review', 'forwarded', 'in_progress', 'waiting_for_user'],
     'response_wait_days' => 2,
     'max_attachment_kb' => 5120,
     'max_title_length' => 120,

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\CleanupDrive;
 use App\Models\CleanupDriveRegistration;
 use App\Models\WasteReport;
+use App\Models\SupportTicketAssignment;
 use Illuminate\Support\Facades\Auth;
 
 class BarangayDashboardController extends Controller
@@ -61,6 +62,12 @@ class BarangayDashboardController extends Controller
             ->distinct()
             ->count('volunteer_id');
 
+        $forwardedTickets = SupportTicketAssignment::query()
+            ->where('recipient_id', $leader->id)
+            ->whereNull('returned_at')
+            ->whereHas('ticket', fn ($query) => $query->where('barangay_id', $barangayId)->whereIn('status', config('ticketing.active_statuses')))
+            ->count();
+
         $evidenceAwaitingReview = CleanupDriveRegistration::query()
             ->whereNull('verified_at')
             ->where('attendance_status', 'awaiting_verification')
@@ -73,6 +80,14 @@ class BarangayDashboardController extends Controller
             ->count();
 
         $stats = [
+            [
+                'label' => 'Forwarded Support Tickets',
+                'value' => $forwardedTickets,
+                'icon' => 'fa-solid fa-ticket',
+                'tone' => 'blue',
+                'note' => 'Assigned to you by the Account Manager',
+                'href' => route('barangay-tickets.index'),
+            ],
             [
                 'label' => 'Reports to Review',
                 'value' => $pendingReports,

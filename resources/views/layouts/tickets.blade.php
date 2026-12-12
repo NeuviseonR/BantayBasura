@@ -21,6 +21,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     @vite(['resources/css/user-dash.css', 'resources/css/user-tickets.css', 'resources/css/custom.css', 'resources/js/user-tickets.js'])
+    @vite(['resources/css/design-system.css'])
 </head>
 <body>
     @include('partials.sidebar')
