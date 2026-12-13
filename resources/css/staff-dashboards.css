@@ -528,3 +528,11 @@
 @media (prefers-reduced-motion: reduce) {
     .staff-body *, .staff-body *::before, .staff-body *::after { animation: none !important; transition: none !important; }
 }
+
+/* Shared Account Directory presentation used by staff and barangay volunteer lists. */
+.staff-directory-role { display: inline-flex; align-items: center; padding: 5px 9px; border: 1px solid var(--staff-border); border-radius: 30px; background: var(--staff-tint); color: var(--staff-green); font-size: .75rem; font-weight: 700; white-space: nowrap; }
+.staff-directory-substatus { display: block; margin-top: 5px; color: var(--staff-muted); font-size: .72rem; }
+.staff-directory-export { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 14px; }
+.staff-directory-table td strong, .staff-directory-table td small { display: block; }
+.staff-directory-table td small { margin-top: 4px; color: var(--staff-muted); font-size: .75rem; line-height: 1.4; }
+@media (max-width: 640px) { .staff-directory-export { align-items: flex-start; flex-direction: column; } }

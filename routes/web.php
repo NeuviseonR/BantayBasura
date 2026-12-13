@@ -21,6 +21,9 @@ use App\Http\Controllers\AccountManagerAppealController;
 use App\Http\Controllers\EmailVerificationController;
 use App\Http\Controllers\ResidentAccountVerificationController;
 use App\Http\Controllers\BarangayMessageController;
+use App\Http\Controllers\BarangayLeaderProfileController;
+use App\Http\Controllers\BarangayVolunteerDirectoryController;
+use App\Http\Controllers\CollectionScheduleController;
 
 /*
 |--------------------------------------------------------------------------
@@ -77,7 +80,7 @@ Route::middleware(['auth', 'verified', 'resident.volunteer'])->group(function ()
     Route::get('/user-my-reports', [WasteReportHistoryController::class, 'index'])->name('user-my-reports');
     Route::post('/user-my-reports/{report}/updates', [WasteReportHistoryController::class, 'addUpdate'])->middleware('throttle:10,1')->whereNumber('report')->name('user-my-reports.update');
     Route::post('/user-my-reports/{report}/withdraw', [WasteReportHistoryController::class, 'withdraw'])->middleware('throttle:5,1')->whereNumber('report')->name('user-my-reports.withdraw');
-    Route::view('/user-collection-schedule', 'user-collection-schedule')->name('user-collection-schedule');
+    Route::get('/user-collection-schedule', [CollectionScheduleController::class, 'residentIndex'])->name('user-collection-schedule');
     Route::get('/user-cleanup-drives', [VolunteerController::class, 'drives'])->name('user-cleanup-drives');
 
     Route::get('/volunteer/apply', [VolunteerController::class, 'applyForm'])->name('volunteer.apply');
@@ -117,6 +120,19 @@ Route::middleware(['auth', 'verified', 'resident.volunteer'])->group(function ()
 Route::middleware('auth')->group(function () {
     Route::get('/barangay-dash', [BarangayDashboardController::class, 'index'])->name('barangay-dash');
     Route::middleware('leader')->group(function () {
+        Route::get('/barangay-profile', [BarangayLeaderProfileController::class, 'show'])->name('barangay-profile');
+        Route::put('/barangay-profile', [BarangayLeaderProfileController::class, 'update'])->name('barangay-profile.update');
+        Route::put('/barangay-profile/password', [BarangayLeaderProfileController::class, 'updatePassword'])->name('barangay-profile.password');
+        Route::post('/barangay-profile/service-request', [BarangayLeaderProfileController::class, 'submitServiceRequest'])->middleware('throttle:5,1')->name('barangay-profile.service-request');
+        Route::get('/barangay-volunteers', [BarangayVolunteerDirectoryController::class, 'index'])->name('barangay-volunteers');
+
+        Route::get('/barangay-collection-schedules', [CollectionScheduleController::class, 'leaderIndex'])->name('barangay-collection-schedules.index');
+        Route::post('/barangay-collection-schedules', [CollectionScheduleController::class, 'store'])->name('barangay-collection-schedules.store');
+        Route::put('/barangay-collection-schedules/{schedule}', [CollectionScheduleController::class, 'update'])->whereNumber('schedule')->name('barangay-collection-schedules.update');
+        Route::patch('/barangay-collection-schedules/{schedule}/status', [CollectionScheduleController::class, 'setStatus'])->whereNumber('schedule')->name('barangay-collection-schedules.status');
+        Route::post('/barangay-collection-schedule-exceptions', [CollectionScheduleController::class, 'storeException'])->name('barangay-collection-schedule-exceptions.store');
+        Route::delete('/barangay-collection-schedule-exceptions/{exception}', [CollectionScheduleController::class, 'destroyException'])->whereNumber('exception')->name('barangay-collection-schedule-exceptions.destroy');
+
         Route::get('/barangay-messages', [BarangayMessageController::class, 'index'])->name('barangay-messages');
         Route::get('/barangay-messages/data', [BarangayMessageController::class, 'data'])->name('barangay-messages.data');
         Route::post('/barangay-messages/direct', [BarangayMessageController::class, 'startDirect'])->middleware('throttle:20,1')->name('barangay-messages.direct');
@@ -150,7 +166,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/barangay-activities/{drive}', [CleanupDriveLeaderController::class, 'show'])->name('barangay-activities-db.show');
     Route::get('/barangay-evidence/{evidence}/photo', [CleanupDriveLeaderController::class, 'evidencePhoto'])->whereNumber('evidence')->name('barangay-activities-db.evidence-photo');
     Route::get('/barangay-overview', [BarangayOverviewController::class, 'index'])->name('barangay-overview');
-    Route::view('/barangay-profile', 'barangay-profile')->name('barangay-profile');
 });
 
 /*

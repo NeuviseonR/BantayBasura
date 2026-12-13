@@ -25,6 +25,12 @@
                     <a href="{{ route('barangay-activities-db') }}"><i class="fa-solid fa-people-group"></i> Cleanup
                         Activities</a>
                 </li>
+                <li class="nav-item {{ request()->routeIs('barangay-volunteers') ? 'active' : '' }}">
+                    <a href="{{ route('barangay-volunteers') }}"><i class="fa-solid fa-people-group"></i> Volunteer Directory</a>
+                </li>
+                <li class="nav-item {{ request()->routeIs('barangay-collection-schedules.*') ? 'active' : '' }}">
+                    <a href="{{ route('barangay-collection-schedules.index') }}"><i class="fa-solid fa-calendar-days"></i> Collection Schedule</a>
+                </li>
                 <li class="nav-item {{ request()->routeIs('barangay-tickets.*') ? 'active' : '' }}">
                     <a href="{{ route('barangay-tickets.index') }}"><i class="fa-solid fa-ticket"></i> Support Tickets</a>
                 </li>

@@ -4,194 +4,129 @@
 
 @section('content')
     @php
-        // Sample leader. Later, build this from the logged-in user.
-        $leader = $leader ?? ['name' => 'Ana Santos', 'initials' => 'AS', 'barangay' => 'Barangay 3'];
-        // SAMPLE DATA for the view-only prototype. Later, pass $leaderProfile from the logged-in user.
-        $p = $leaderProfile ?? [
-            'name' => 'Ana Santos',
-            'initials' => 'AS',
-            'email' => 'ana.santos@example.com',
-            'mobile' => '0917 000 0000',
-            'barangay' => 'Barangay sample',
-            'barangay' => 'Barangay 3',
-            'since' => 'January 2024',
-            'term' => 'Jan 2024 - Dec 2026',
-            'handled' => 58,
-            'led' => 14,
-            'volunteers' => 12,
-        ];
-        $duties = [
-            'Check and update waste reports from your barangay',
-            'Plan and lead cleanup activities',
-            'Endorse volunteer applications from residents',
-            'Send announcements about schedules and drives',
-        ];
+        $initials = $profileUser->initials;
+        $statusLabels = ['pending' => 'Pending review', 'approved' => 'Approved', 'rejected' => 'Not approved', 'withdrawn' => 'Withdrawn'];
     @endphp
+    <div class="page-title"><h1>Profile</h1><p>Manage your personal information, account security, and barangay leadership requests.</p></div>
 
-    <div class="page-title">
-        <h1>Profile</h1>
-        <p>Manage your details, password and notification settings.</p>
-    </div>
+    @if (session('success')) <div class="pf-feedback success" role="status">{{ session('success') }}</div> @endif
+    @if (session('password_success')) <div class="pf-feedback success" role="status">{{ session('password_success') }}</div> @endif
+    @if ($errors->any()) <div class="pf-feedback" role="alert">Please review the highlighted fields and try again.</div> @endif
 
     <section class="pf-banner">
-        <i class="fa-solid fa-leaf pf-banner-leaf"></i>
-        <div class="pf-avatar">{{ $p['initials'] }}</div>
+        <div class="pf-avatar-wrap">
+            @if ($profileUser->profile_photo_path)
+                <img src="{{ Storage::disk('public')->url($profileUser->profile_photo_path) }}" alt="{{ $profileUser->name }}" class="pf-avatar" id="avatarImg">
+            @else
+                <div class="pf-avatar pf-avatar-initials" id="avatarInitials">{{ $initials }}</div>
+            @endif
+        </div>
         <div class="pf-banner-text">
-            <h2>{{ $p['name'] }}</h2>
+            <h2>{{ $profileUser->name }}</h2>
             <div class="pf-tags">
                 <span class="pf-tag"><i class="fa-solid fa-user-shield"></i> Barangay Leader</span>
-                <span class="pf-tag"><i class="fa-solid fa-location-dot"></i> {{ $p['barangay'] }}</span>
-                <span class="pf-tag"><i class="fa-regular fa-calendar"></i> Leader since {{ $p['since'] }}</span>
+                <span class="pf-tag"><i class="fa-solid fa-location-dot"></i> {{ $profileUser->barangay?->name ?? 'Barangay not assigned' }}</span>
+                <span class="pf-tag"><i class="fa-regular fa-calendar"></i> Account since {{ $profileUser->created_at?->format('F Y') ?? '—' }}</span>
             </div>
         </div>
     </section>
 
     <section class="pf-layout">
         <div class="pf-main">
-
-            <form class="pg-card" id="infoForm" action="#" method="POST" novalidate>
-                @csrf
-                <div class="pg-card-head">
-                    <h3><i class="fa-regular fa-id-card"></i> Personal information</h3>
-                    <button type="button" class="btn-ghost btn-sm" id="editBtn"><i class="fa-solid fa-pen"></i>
-                        Edit</button>
+            <form class="pf-card" action="{{ route('barangay-profile.update') }}" method="POST" enctype="multipart/form-data">
+                @csrf @method('PUT')
+                <div class="pf-card-head"><div class="pf-title"><span class="pf-icon"><i class="fa-regular fa-id-card"></i></span><h3>Personal information</h3></div></div>
+                <div class="pf-grid">
+                    <div class="pf-field"><label for="first_name">First name</label><input id="first_name" name="first_name" value="{{ old('first_name', $profileUser->first_name) }}" required>@error('first_name', 'profile')<span class="pf-error">{{ $message }}</span>@enderror</div>
+                    <div class="pf-field"><label for="middle_name">Middle name (optional)</label><input id="middle_name" name="middle_name" value="{{ old('middle_name', $profileUser->middle_name) }}">@error('middle_name', 'profile')<span class="pf-error">{{ $message }}</span>@enderror</div>
+                    <div class="pf-field"><label for="last_name">Last name</label><input id="last_name" name="last_name" value="{{ old('last_name', $profileUser->last_name) }}" required>@error('last_name', 'profile')<span class="pf-error">{{ $message }}</span>@enderror</div>
+                    <div class="pf-field"><label for="email">Email address</label><input type="email" id="email" name="email" value="{{ old('email', $profileUser->email) }}" required>@error('email', 'profile')<span class="pf-error">{{ $message }}</span>@enderror</div>
+                    <div class="pf-field"><label for="mobile">Mobile number</label><input type="tel" id="mobile" name="mobile" value="{{ old('mobile', $profileUser->mobile) }}" required>@error('mobile', 'profile')<span class="pf-error">{{ $message }}</span>@enderror</div>
+                    <div class="pf-field"><label for="birthdate">Date of birth</label><input type="date" id="birthdate" name="birthdate" value="{{ old('birthdate', $profileUser->birthdate?->format('Y-m-d')) }}" required>@error('birthdate', 'profile')<span class="pf-error">{{ $message }}</span>@enderror</div>
+                    <div class="pf-field"><label for="sex">Sex</label><select id="sex" name="sex"><option value="">Prefer not to say</option>@foreach (['Female', 'Male', 'Prefer not to say'] as $sex)<option value="{{ $sex }}" @selected(old('sex', $profileUser->sex) === $sex)>{{ $sex }}</option>@endforeach</select>@error('sex', 'profile')<span class="pf-error">{{ $message }}</span>@enderror</div>
+                    <div class="pf-field"><label>Assigned barangay</label><input value="{{ $profileUser->barangay?->name ?? 'Not assigned' }}" disabled><span class="pf-hint">Your barangay assignment can only be changed through an approved transfer request.</span></div>
+                    <div class="pf-field pf-wide"><label for="address">Street address</label><input id="address" name="address" value="{{ old('address', $profileUser->address) }}" required>@error('address', 'profile')<span class="pf-error">{{ $message }}</span>@enderror</div>
+                    <div class="pf-field pf-wide"><label for="profile_current_password">Current password (required only when changing email or mobile)</label><input type="password" id="profile_current_password" name="current_password" autocomplete="current-password">@error('current_password', 'profile')<span class="pf-error">{{ $message }}</span>@enderror</div>
+                    <div class="pf-field pf-wide"><label for="profile_photo">Profile photo (optional)</label><input type="file" id="profile_photo" name="profile_photo" accept="image/jpeg,image/png,image/webp"><span class="pf-hint">JPG, PNG, or WEBP. Maximum 5 MB.</span>@error('profile_photo', 'profile')<span class="pf-error">{{ $message }}</span>@enderror</div>
                 </div>
-
-                <div class="form-grid">
-                    <div class="field"><label for="pName">Full name</label><input type="text" id="pName"
-                            value="{{ $p['name'] }}" disabled></div>
-                    <div class="field"><label for="pEmail">Email</label><input type="email" id="pEmail"
-                            value="{{ $p['email'] }}" disabled></div>
-                    <div class="field"><label for="pMobile">Mobile number</label><input type="tel" id="pMobile"
-                            value="{{ $p['mobile'] }}" disabled></div>
-                    <div class="field"><label for="pBarangay">Barangay</label><input type="text" id="pBarangay"
-                            value="{{ $p['barangay'] }}" disabled></div>
-                </div>
-
-                <p class="field-hint">Your assigned barangay and term are set by the barangay and can't be edited here.</p>
-
-                <div class="form-actions" id="infoActions" hidden>
-                    <button type="button" class="btn-ghost" id="cancelBtn">Cancel</button>
-                    <button type="submit" class="btn-primary"><i class="fa-solid fa-check"></i> Save changes</button>
-                </div>
+                <div class="pf-actions"><button type="submit" class="btn-report pf-save"><i class="fa-solid fa-check"></i> Save changes</button></div>
             </form>
 
-            <form class="pg-card" id="passForm" action="#" method="POST" novalidate>
-                @csrf
-                <div class="pg-card-head">
-                    <h3><i class="fa-solid fa-lock"></i> Change password</h3>
+            <form class="pf-card" action="{{ route('barangay-profile.password') }}" method="POST">
+                @csrf @method('PUT')
+                <div class="pf-card-head"><div class="pf-title"><span class="pf-icon"><i class="fa-solid fa-lock"></i></span><h3>Change password</h3></div></div>
+                <div class="pf-grid">
+                    <div class="pf-field pf-wide"><label for="current_password">Current password</label><input type="password" id="current_password" name="current_password" autocomplete="current-password" required>@error('current_password', 'password')<span class="pf-error">{{ $message }}</span>@enderror</div>
+                    <div class="pf-field"><label for="password">New password</label><input type="password" id="password" name="password" autocomplete="new-password" required><span class="pf-hint">At least 8 characters, including letters and numbers.</span>@error('password', 'password')<span class="pf-error">{{ $message }}</span>@enderror</div>
+                    <div class="pf-field"><label for="password_confirmation">Confirm new password</label><input type="password" id="password_confirmation" name="password_confirmation" autocomplete="new-password" required></div>
                 </div>
-                <div class="form-grid">
-                    <div class="field wide"><label for="curPass">Current password</label><input type="password"
-                            id="curPass" autocomplete="current-password"></div>
-                    <div class="field"><label for="newPass">New password</label><input type="password" id="newPass"
-                            autocomplete="new-password"><span class="field-hint">At least 8 characters, with letters and
-                            numbers.</span></div>
-                    <div class="field"><label for="confPass">Confirm new password</label><input type="password"
-                            id="confPass" autocomplete="new-password"><span class="field-error" id="passMsg"
-                            hidden></span></div>
-                </div>
-                <div class="form-actions"><button type="submit" class="btn-primary"><i class="fa-solid fa-key"></i> Update
-                        password</button></div>
+                <div class="pf-actions"><button type="submit" class="btn-secondary"><i class="fa-solid fa-key"></i> Update password</button></div>
             </form>
 
+            <section class="pf-card leader-service-card">
+                <div class="pf-card-head"><div class="pf-title"><span class="pf-icon"><i class="fa-solid fa-building-circle-arrow-right"></i></span><h3>Barangay assignment and service</h3></div></div>
+                <p class="pf-note">If your circumstances change, you may submit a request to transfer to another barangay or resign from your Barangay Leader position. Requests are sent for administrative review; submitting one does not immediately change your assignment or account access.</p>
+                @if ($hasPendingRequest)
+                    <div class="leader-request-notice"><i class="fa-solid fa-clock"></i><span>You already have a pending request. You can submit another after it has been reviewed.</span></div>
+                @else
+                    <form method="POST" action="{{ route('barangay-profile.service-request') }}" class="leader-request-form">
+                        @csrf
+                        <div class="pf-field"><label for="request_type">Request type</label><select name="request_type" id="request_type" required><option value="">Choose a request</option><option value="transfer" @selected(old('request_type') === 'transfer')>Apply to change barangays</option><option value="resignation" @selected(old('request_type') === 'resignation')>Submit resignation</option></select>@error('request_type', 'serviceRequest')<span class="pf-error">{{ $message }}</span>@enderror</div>
+                        <div class="pf-field" id="requestedBarangayField"><label for="requested_barangay_id">Preferred barangay</label><select name="requested_barangay_id" id="requested_barangay_id"><option value="">Choose a barangay</option>@foreach ($barangays as $barangay)<option value="{{ $barangay->id }}" @selected((string) old('requested_barangay_id') === (string) $barangay->id) @disabled($barangay->id === $profileUser->barangay_id)>{{ $barangay->name }}{{ $barangay->id === $profileUser->barangay_id ? ' (Current assignment)' : '' }}</option>@endforeach</select>@error('requested_barangay_id', 'serviceRequest')<span class="pf-error">{{ $message }}</span>@enderror</div>
+                        <div class="pf-field"><label for="service_reason">Reason for request</label><textarea name="reason" id="service_reason" rows="4" minlength="20" maxlength="2000" required>{{ old('reason') }}</textarea><span class="pf-hint">Please provide at least 20 characters so the request can be properly reviewed.</span>@error('reason', 'serviceRequest')<span class="pf-error">{{ $message }}</span>@enderror</div>
+                        <div class="pf-actions"><button type="submit" class="btn-report pf-save" onclick="return confirm('Submit this request for administrative review? Your current assignment will remain unchanged until it is approved.')"><i class="fa-solid fa-paper-plane"></i> Submit request</button></div>
+                    </form>
+                @endif
+                <div class="leader-request-history">
+                    <h4>Request history</h4>
+                    @forelse ($requests as $item)
+                        <article class="leader-request-item">
+                            <div><strong>{{ $item->request_type === 'transfer' ? 'Barangay transfer request' : 'Resignation request' }}</strong><small>{{ $item->created_at?->format('M d, Y · h:i A') }} · {{ $item->currentBarangay?->name ?? 'No current barangay' }}@if($item->request_type === 'transfer') → {{ $item->requestedBarangay?->name ?? 'Requested barangay unavailable' }}@endif</small></div>
+                            <span class="leader-request-status {{ $item->status }}">{{ $statusLabels[$item->status] ?? ucfirst($item->status) }}</span>
+                            <p>{{ $item->reason }}</p>
+                            @if ($item->reviewer_notes)<small class="leader-review-note">Review note: {{ $item->reviewer_notes }}</small>@endif
+                        </article>
+                    @empty
+                        <p class="pf-note">You have not submitted any barangay assignment or resignation requests.</p>
+                    @endforelse
+                </div>
+            </section>
         </div>
 
-        <div class="pf-side">
-            <div class="pg-card">
-                <div class="pg-card-head">
-                    <h3><i class="fa-solid fa-ranking-star"></i> My activity</h3>
-                </div>
-                <div class="mini-stats">
-                    <div><strong>{{ $p['handled'] }}</strong><span>Reports handled</span></div>
-                    <div><strong>{{ $p['led'] }}</strong><span>Drives led</span></div>
-                    <div><strong>{{ $p['volunteers'] }}</strong><span>Volunteers</span></div>
-                </div>
+        <aside class="pf-side">
+            <div class="pf-card">
+                <div class="pf-title pf-title-sm"><span class="pf-icon"><i class="fa-regular fa-clipboard"></i></span><h3>Leadership activity</h3></div>
+                <div class="pf-stats leader-profile-stats"><div><strong>{{ number_format($stats['reports_updated']) }}</strong><span>Reports updated</span></div><div><strong>{{ number_format($stats['drives_led']) }}</strong><span>Drives created</span></div><div><strong>{{ number_format($stats['volunteers']) }}</strong><span>Barangay volunteers</span></div></div>
+                <a href="{{ route('barangay-reports') }}" class="view-all">View waste reports</a>
+                <a href="{{ route('barangay-activities-db') }}" class="view-all">View cleanup activities</a>
             </div>
-
-            <div class="pg-card">
-                <div class="pg-card-head">
-                    <h3><i class="fa-solid fa-user-shield"></i> My role</h3>
-                </div>
-                <div class="status-row"><span>Assigned barangay</span><strong>{{ $p['barangay'] }}</strong></div>
-                <div class="status-row"><span>Term</span><strong>{{ $p['term'] }}</strong></div>
-                <ul class="duty-list">
-                    @foreach ($duties as $d)
-                        <li><i class="fa-solid fa-check"></i>{{ $d }}</li>
-                    @endforeach
-                </ul>
+            <div class="pf-card">
+                <div class="pf-title pf-title-sm"><span class="pf-icon"><i class="fa-solid fa-shield-halved"></i></span><h3>Account and assignment</h3></div>
+                <p class="pf-note">Your Barangay Leader role and current barangay assignment are managed by the system administrator. A transfer or resignation request must be reviewed before any account or assignment change takes effect.</p>
+                <form method="POST" action="{{ route('logout') }}">@csrf<button type="submit" class="btn-logout"><i class="fa-solid fa-arrow-right-from-bracket"></i> Log out</button></form>
             </div>
-
-            <div class="pg-card">
-                <div class="pg-card-head">
-                    <h3><i class="fa-regular fa-bell"></i> Notifications</h3>
-                </div>
-                <div class="pref-list">
-                    @foreach ([['New reports in my barangay', 'As soon as a resident sends one', true], ['Volunteer applications', 'When someone applies to volunteer', true], ['Activity reminders', 'The day before a cleanup drive', true], ['Messages', 'Replies from residents and officials', false]] as [$label, $desc, $on])
-                        <div class="pref-row">
-                            <div>
-                                <div class="item-title">{{ $label }}</div>
-                                <div class="item-subtext">{{ $desc }}</div>
-                            </div>
-                            <button type="button" role="switch" class="switch"
-                                aria-checked="{{ $on ? 'true' : 'false' }}"
-                                aria-label="{{ $label }}"><span></span></button>
-                        </div>
-                    @endforeach
-                </div>
-            </div>
-        </div>
+        </aside>
     </section>
 @endsection
 
 @push('scripts')
-    <script>
-        // ---------- Edit personal info ----------
-        const fields = document.querySelectorAll('#infoForm input:not([type=hidden])');
-        const original = {};
-
-        function setEditing(on) {
-            fields.forEach((f) => {
-                f.disabled = !on;
-            });
-            $('infoActions').hidden = !on;
-            $('editBtn').hidden = on;
-            if (on) fields[0].focus();
-        }
-        $('editBtn').addEventListener('click', () => {
-            fields.forEach((f) => {
-                original[f.id] = f.value;
-            });
-            setEditing(true);
-        });
-        $('cancelBtn').addEventListener('click', () => {
-            fields.forEach((f) => {
-                f.value = original[f.id];
-            });
-            setEditing(false);
-        });
-        $('infoForm').addEventListener('submit', (e) => {
-            e.preventDefault();
-            setEditing(false);
-            BL.toast('Saved (prototype only)');
-        });
-
-        // ---------- Password ----------
-        function checkMatch() {
-            const bad = $('confPass').value && $('newPass').value !== $('confPass').value;
-            $('passMsg').hidden = !bad;
-            $('passMsg').textContent = bad ? 'Passwords don\'t match.' : '';
-        }
-        $('newPass').addEventListener('input', checkMatch);
-        $('confPass').addEventListener('input', checkMatch);
-        $('passForm').addEventListener('submit', (e) => {
-            e.preventDefault();
-        });
-
-        // ---------- Switches ----------
-        document.querySelectorAll('.pref-row .switch').forEach((sw) => {
-            sw.addEventListener('click', () => sw.setAttribute('aria-checked', sw.getAttribute('aria-checked') !==
-                'true'));
-        });
-    </script>
+<script>
+    const photoInput = document.getElementById('profile_photo');
+    if (photoInput) photoInput.addEventListener('change', (event) => {
+        const file = event.target.files?.[0]; if (!file) return;
+        const previewUrl = URL.createObjectURL(file);
+        let preview = document.getElementById('avatarImg');
+        if (!preview) { preview = document.createElement('img'); preview.id = 'avatarImg'; preview.className = 'pf-avatar'; preview.alt = @json($profileUser->name); document.getElementById('avatarInitials')?.replaceWith(preview); }
+        preview.src = previewUrl;
+    });
+    const requestType = document.getElementById('request_type');
+    const barangayField = document.getElementById('requestedBarangayField');
+    const requestedBarangay = document.getElementById('requested_barangay_id');
+    function toggleTransferField() {
+        const transfer = requestType?.value === 'transfer';
+        if (barangayField) barangayField.hidden = !transfer;
+        if (requestedBarangay) requestedBarangay.required = transfer;
+    }
+    requestType?.addEventListener('change', toggleTransferField); toggleTransferField();
+</script>
 @endpush

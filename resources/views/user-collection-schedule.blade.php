@@ -1,50 +1,7 @@
 @php
-  // ---------------------------------------------------------------------------
-  // SAMPLE DATA for the view-only stage. Replace with values from your controller
-  // (or the barangay document) and delete this block. Keys must stay the same.
-  // days: 0 = Sunday ... 6 = Saturday. Times are 24-hour "HH:MM".
-  // ---------------------------------------------------------------------------
-  $residentZone = $residentZone ?? 'Zone 2';
-
-  $types = $types ?? [
-    'general' => [
-      'key' => 'general', 'label' => 'General Waste', 'icon' => 'fa-solid fa-trash-can',
-      'days' => [1, 4], 'start' => '06:00', 'end' => '09:00',
-      'crew' => 'Truck 1 - Team Alpha',
-      'accepts' => ['Non-recyclable plastics and wrappers', 'Used tissue and diapers', 'Broken ceramics', 'Sweepings and dust'],
-      'rejects' => ['Food scraps and garden waste', 'Clean paper, cans and bottles', 'Batteries and electronics'],
-      'tip' => 'Tie bags securely and place them outside before 6:00 AM.',
-    ],
-    'recycle' => [
-      'key' => 'recycle', 'label' => 'Recyclables', 'icon' => 'fa-solid fa-recycle',
-      'days' => [2], 'start' => '08:00', 'end' => '11:00',
-      'crew' => 'Truck 2 - Team Bravo',
-      'accepts' => ['Paper and cardboard (flattened)', 'Plastic bottles and containers (rinsed)', 'Glass bottles and jars', 'Metal cans'],
-      'rejects' => ['Greasy or food-soiled packaging', 'Styrofoam', 'Broken glass (wrap it first)'],
-      'tip' => 'Rinse and dry items. Clean recyclables fetch a better price at the sorting center.',
-    ],
-    'bio' => [
-      'key' => 'bio', 'label' => 'Biodegradable', 'icon' => 'fa-solid fa-apple-whole',
-      'days' => [6], 'start' => '06:00', 'end' => '08:30',
-      'crew' => 'Truck 3 - Team Charlie',
-      'accepts' => ['Food scraps and peelings', 'Leaves, grass and garden trimmings', 'Eggshells and coffee grounds'],
-      'rejects' => ['Cooked oil in liquid form', 'Plastic bags or wrappers', 'Animal waste'],
-      'tip' => 'Drain excess liquid and use a breathable bag or a bin with a lid.',
-    ],
-  ];
-
-  $zones = $zones ?? [
-    ['name' => 'Zone 1', 'areas' => ['Barangay 1', 'Barangay 2', 'Public market area'],   'team' => 'Team Alpha',   'hours' => '5:30 AM - 12:00 PM', 'vehicle' => 'Truck 1'],
-    ['name' => 'Zone 2', 'areas' => ['Barangay 3', 'Barangay 4', 'Barangay hall road'],   'team' => 'Team Bravo',   'hours' => '5:30 AM - 12:00 PM', 'vehicle' => 'Truck 2'],
-    ['name' => 'Zone 3', 'areas' => ['Barangay 5', 'Barangay 6', 'Drainage canal side'],  'team' => 'Team Charlie', 'hours' => '6:00 AM - 1:00 PM',  'vehicle' => 'Truck 3'],
-    ['name' => 'Zone 4', 'areas' => ['Barangay 7', 'Coastal road', 'Beach front'],     'team' => 'Team Delta',   'hours' => '6:00 AM - 1:00 PM',  'vehicle' => 'Truck 4'],
-  ];
-
-  $contact = $contact ?? [
-    'office'  => 'Barangay Solid Waste Management Office',
-    'hotline' => '(032) 000-0000',
-    'hours'   => 'Mon - Sat, 8:00 AM - 5:00 PM',
-  ];
+  $types = $types ?? collect();
+  $barangayName = $barangayName ?? auth()->user()->barangay?->name ?? 'Barangay not assigned';
+  $contact = $contact ?? ['office' => 'Barangay Collection Information', 'hotline' => null, 'hours' => 'Contact your Barangay Hall for schedule concerns.'];
 @endphp
 <!DOCTYPE html>
 <html lang="en">
@@ -60,6 +17,8 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   @vite(['resources/css/user-dash.css', 'resources/css/user-collection-schedule.css', 'resources/css/custom.css'])
     @vite(['resources/css/design-system.css'])
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 </head>
 <body>
     @include('partials.sidebar')
@@ -101,12 +60,16 @@
 
       <div class="page-title sched-title">
         <div>
-          <p>See when waste is collected in your area, and get reminded before the truck arrives.</p>
+          <p>See when waste is collected in your area, and get reminded before collection time.</p>
         </div>
-        <span class="zone-pill"><i class="fa-solid fa-location-dot"></i> Your area: {{ $residentZone }}</span>
+        <span class="barangay-pill"><i class="fa-solid fa-location-dot"></i> Barangay: {{ $barangayName }}</span>
       </div>
 
 
+
+      @if ($types->isEmpty())
+        <div class="sched-card schedule-empty-notice"><i class="fa-regular fa-calendar-xmark"></i><div><strong>No published collection schedules yet</strong><p>Your Barangay Leader has not published a collection schedule for {{ $barangayName }}. Please check again later.</p></div></div>
+      @endif
 
       <section class="sched-layout">
 
@@ -128,7 +91,7 @@
 
           <div class="cal-legend">
             @foreach ($types as $t)
-              <span class="legend-item"><span class="legend-dot t-{{ $t['key'] }}"></span>{{ $t['label'] }}</span>
+              <span class="legend-item"><span class="legend-dot t-{{ $t['color_key'] }}"></span>{{ $t['label'] }}</span>
             @endforeach
           </div>
 
@@ -166,40 +129,28 @@
         </div>
       </section>
 
-      {{-- ================= Patrol areas ================= --}}
-      <section class="sched-card">
+      {{-- ================= Collection route ================= --}}
+      <section class="sched-card route-card">
         <div class="section-head">
           <div>
-            <h3>Collection &amp; patrol areas</h3>
-            <p>Which team covers which part of the barangay, and when they are on the road.</p>
+            <h3>Collection route</h3>
+            <p id="routeMapSubtitle">Select a collection from the calendar to view its route and collection stops.</p>
           </div>
         </div>
-
-        <div class="zone-grid">
-          @foreach ($zones as $z)
-            <article class="zone-card {{ $z['name'] === $residentZone ? 'is-yours' : '' }}">
-              <header>
-                <h4>{{ $z['name'] }}</h4>
-                @if ($z['name'] === $residentZone)
-                  <span class="badge resolved">Your zone</span>
-                @endif
-              </header>
-
-              <ul class="zone-areas">
-                @foreach ($z['areas'] as $a)
-                  <li><i class="fa-solid fa-map-pin"></i>{{ $a }}</li>
-                @endforeach
-              </ul>
-
-              <dl class="zone-meta">
-                <div><dt><i class="fa-solid fa-people-group"></i> Team</dt><dd>{{ $z['team'] }}</dd></div>
-                <div><dt><i class="fa-solid fa-truck"></i> Vehicle</dt><dd>{{ $z['vehicle'] }}</dd></div>
-                <div><dt><i class="fa-regular fa-clock"></i> Patrol hours</dt><dd>{{ $z['hours'] }}</dd></div>
-              </dl>
-            </article>
-          @endforeach
-        </div>
+        <div id="collectionRouteMap" class="collection-route-map" role="region" aria-label="Map showing the collection route"></div>
+        <div id="collectionRouteStops" class="collection-route-stops" aria-live="polite"></div>
       </section>
+
+      @if (($scheduleChanges ?? collect())->isNotEmpty())
+        <section class="sched-card schedule-changes-card">
+          <div class="section-head"><div><h3>Schedule changes and advisories</h3><p>Updates for holidays, weather interruptions, and rescheduled collections.</p></div></div>
+          <div class="schedule-change-list">
+            @foreach($scheduleChanges as $change)
+              <article><span class="change-icon"><i class="fa-solid {{ $change['type'] === 'cancelled' ? 'fa-calendar-xmark' : 'fa-calendar-check' }}"></i></span><div><strong>{{ $change['title'] }} · {{ ucfirst($change['type']) }}</strong><p>{{ \Carbon\Carbon::parse($change['date'])->format('M d, Y') }}@if($change['replacement_date']) → {{ \Carbon\Carbon::parse($change['replacement_date'])->format('M d, Y') }}@endif · {{ $change['reason'] }}</p>@if($change['note'])<small>{{ $change['note'] }}</small>@endif</div></article>
+            @endforeach
+          </div>
+        </section>
+      @endif
 
       {{-- ================= Guidelines + contact ================= --}}
       <section class="info-grid">
@@ -228,12 +179,12 @@
             <li><i class="fa-regular fa-clock"></i> Place your waste outside before 6:00 AM on collection day.</li>
             <li><i class="fa-solid fa-ban"></i> Don't leave waste out the night before. It attracts animals and clogs drains.</li>
             <li><i class="fa-solid fa-triangle-exclamation"></i> Schedules may change on holidays or during bad weather. Check your messages.</li>
-            <li><i class="fa-solid fa-circle-exclamation"></i> Truck didn't come? <a href="#" class="view-all">Report a missed collection</a>.</li>
+            <li><i class="fa-solid fa-circle-exclamation"></i> Collection was missed? <a href="{{ route('user-report') }}" class="view-all">Submit a missed-collection report</a>.</li>
           </ul>
 
           <div class="contact-box">
             <div class="item-title">{{ $contact['office'] }}</div>
-            <div class="item-subtext"><i class="fa-solid fa-phone"></i> {{ $contact['hotline'] }}</div>
+            @if(!empty($contact['hotline']))<div class="item-subtext"><i class="fa-solid fa-phone"></i> {{ $contact['hotline'] }}</div>@endif
             <div class="item-subtext"><i class="fa-regular fa-clock"></i> {{ $contact['hours'] }}</div>
           </div>
         </div>
@@ -254,8 +205,8 @@
     // Schedule calendar
     // =========================================================================
     const TYPES = @json($types);
-    const ZONE = @json($residentZone);
-    const HOUR_START = 5, HOUR_END = 14, HOUR_H = 56;
+    const BARANGAY_NAME = @json($barangayName);
+    const HOUR_H = 56;
     const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -266,6 +217,9 @@
     const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     const fromIso = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
     const hrs = (t) => { const [h, m] = t.split(':').map(Number); return h + m / 60; };
+    const scheduleHours = Object.values(TYPES).flatMap(t => [hrs(t.start), hrs(t.end)]);
+    const HOUR_START = Math.min(5, ...(scheduleHours.length ? scheduleHours.map(Math.floor) : [5]));
+    const HOUR_END = Math.max(14, ...(scheduleHours.length ? scheduleHours.map(Math.ceil) : [14]));
     const fmt = (t) => { const [h, m] = t.split(':').map(Number); return (h % 12 || 12) + ':' + String(m).padStart(2, '0') + ' ' + (h < 12 ? 'AM' : 'PM'); };
     const fmtHour = (h) => (h % 12 || 12) + ' ' + (h < 12 ? 'AM' : 'PM');
     const range = (t) => fmt(t.start) + ' - ' + fmt(t.end);
@@ -278,11 +232,21 @@
     let cursor = new Date(today);
     let selected = null; // { key, date }
 
-    const occurrences = (date) =>
-      Object.values(TYPES).filter((t) => t.days.includes(date.getDay())).sort((a, b) => hrs(a.start) - hrs(b.start));
+    const occurrences = (date) => {
+      const dateKey = iso(date);
+      return Object.values(TYPES).filter((t) => {
+        if (t.effective_from && dateKey < t.effective_from) return false;
+        if (t.effective_until && dateKey > t.effective_until) return false;
+        const exception = (t.exceptions || []).find((x) => x.date === dateKey);
+        if (exception && exception.type === 'cancelled') return false;
+        if (exception && exception.type === 'rescheduled') return false;
+        const movedHere = (t.exceptions || []).some((x) => x.type === 'rescheduled' && x.replacement_date === dateKey);
+        return t.days.includes(date.getDay()) || movedHere;
+      }).sort((a, b) => hrs(a.start) - hrs(b.start));
+    }
 
     function nextOccurrence(from) {
-      for (let i = 0; i < 14; i++) {
+      for (let i = 0; i < 366; i++) {
         const d = addDays(from, i);
         const occ = occurrences(d)[0];
         if (occ) return { key: occ.key, date: d };
@@ -291,7 +255,7 @@
     }
 
     // ---------- Reminders (saved in this browser for now) ----------
-    const STORE = 'bb_collection_reminders';
+    const STORE = 'bb_collection_reminders_{{ auth()->id() }}';
     let reminders = { types: {}, lead: '60' };
     try { reminders = Object.assign(reminders, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch (e) {}
     const saveReminders = () => { try { localStorage.setItem(STORE, JSON.stringify(reminders)); } catch (e) {} };
@@ -326,7 +290,7 @@
       const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
       const hours = Array.from({ length: HOUR_END - HOUR_START }, (_, i) => HOUR_START + i);
 
-      let html = '<div class="wk-scroll"><div class="wk" style="--hh:' + HOUR_H + 'px">';
+      let html = '<div class="wk-scroll"><div class="wk" style="--hh:' + HOUR_H + 'px;--hours:' + (HOUR_END - HOUR_START) + '">';
       html += '<div class="wk-head"><div class="wk-corner"></div>';
       days.forEach((d) => {
         html += '<div class="wk-dayhead' + (sameDay(d, today) ? ' is-today' : '') + '"><span>' + DOW[d.getDay()] + '</span><strong>' + d.getDate() + '</strong></div>';
@@ -341,7 +305,7 @@
           const top = (hrs(t.start) - HOUR_START) * HOUR_H;
           const h = Math.max((hrs(t.end) - hrs(t.start)) * HOUR_H, 30);
           const on = selected && selected.key === t.key && sameDay(selected.date, d);
-          html += '<button type="button" class="ev t-' + t.key + (on ? ' is-selected' : '') + '" style="top:' + top + 'px;height:' + h + 'px" data-key="' + t.key + '" data-date="' + iso(d) + '">'
+          html += '<button type="button" class="ev t-' + t.color_key + (on ? ' is-selected' : '') + '" style="top:' + top + 'px;height:' + h + 'px" data-key="' + t.key + '" data-date="' + iso(d) + '">'
             + '<span class="ev-name"><i class="' + t.icon + '"></i> ' + esc(t.label) + '</span><span class="ev-time">' + range(t) + '</span></button>';
         });
         if (sameDay(d, today)) {
@@ -369,7 +333,7 @@
         if (selected && sameDay(selected.date, d)) cls.push('is-selected');
         html += '<div class="' + cls.join(' ') + '" data-date="' + iso(d) + '"><span class="mo-num">' + d.getDate() + '</span><div class="mo-evs">';
         occ.forEach((t) => {
-          html += '<button type="button" class="chip t-' + t.key + '" data-key="' + t.key + '" data-date="' + iso(d) + '" title="' + esc(t.label) + ', ' + range(t) + '">'
+          html += '<button type="button" class="chip t-' + t.color_key + '" data-key="' + t.key + '" data-date="' + iso(d) + '" title="' + esc(t.label) + ', ' + range(t) + '">'
             + '<span class="chip-time">' + fmt(t.start).replace(':00', '') + '</span><span class="chip-name">' + esc(t.label) + '</span></button>';
         });
         html += '</div></div>';
@@ -397,18 +361,21 @@
       const on = !!reminders.types[t.key];
 
       card.innerHTML =
-        '<div class="detail-head t-' + t.key + '"><span class="detail-icon"><i class="' + t.icon + '"></i></span>'
+        '<div class="detail-head t-' + t.color_key + '"><span class="detail-icon"><i class="' + t.icon + '"></i></span>'
         + '<div><h3>' + esc(t.label) + '</h3><p>' + longDate(selected.date) + '</p></div>'
         + '<span class="when-pill">' + when + '</span></div>'
         + '<dl class="detail-rows">'
         + '<div><dt><i class="fa-regular fa-clock"></i> Time</dt><dd>' + range(t) + '</dd></div>'
         + '<div><dt><i class="fa-solid fa-repeat"></i> Repeats</dt><dd>Every ' + daysSummary(t) + '</dd></div>'
-        + '<div><dt><i class="fa-solid fa-location-dot"></i> Area</dt><dd>' + esc(ZONE) + '</dd></div>'
-        + '<div><dt><i class="fa-solid fa-truck"></i> Crew</dt><dd>' + esc(t.crew) + '</dd></div>'
+        + '<div><dt><i class="fa-solid fa-location-dot"></i> Barangay</dt><dd>' + esc(BARANGAY_NAME) + '</dd></div>'
+        + '<div><dt><i class="fa-solid fa-route"></i> Route</dt><dd>' + esc(t.route_name || 'Route not specified') + '</dd></div>'
+        + (t.contact_name ? '<div><dt><i class="fa-regular fa-address-card"></i> Contact</dt><dd>' + esc(t.contact_name) + '</dd></div>' : '')
+        + (t.contact_phone ? '<div><dt><i class="fa-solid fa-phone"></i> Phone</dt><dd>' + esc(t.contact_phone) + '</dd></div>' : '')
         + '</dl>'
         + '<div class="detail-lists"><div><h4><i class="fa-solid fa-check"></i> Put out</h4><ul>' + t.accepts.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul></div>'
         + '<div><h4 class="no"><i class="fa-solid fa-xmark"></i> Keep out</h4><ul>' + t.rejects.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul></div></div>'
         + '<p class="detail-tip"><i class="fa-regular fa-lightbulb"></i> ' + esc(t.tip) + '</p>'
+        + ((t.exceptions || []).find((x) => x.date === iso(selected.date) || x.replacement_date === iso(selected.date)) ? '<p class="detail-tip"><i class="fa-solid fa-circle-info"></i> ' + esc(((t.exceptions || []).find((x) => x.date === iso(selected.date) || x.replacement_date === iso(selected.date))).note || ((t.exceptions || []).find((x) => x.date === iso(selected.date) || x.replacement_date === iso(selected.date))).reason) + '</p>' : '')
         + '<button type="button" class="btn-remind' + (on ? ' is-on' : '') + '" data-remind="' + t.key + '">'
         + '<i class="' + (on ? 'fa-solid fa-bell' : 'fa-regular fa-bell') + '"></i> ' + (on ? 'Reminder on' : 'Remind me about this') + '</button>';
     }
@@ -495,8 +462,43 @@
 
     $('leadTime').addEventListener('change', (e) => { reminders.lead = e.target.value; saveReminders(); });
 
+    // Leaflet route map. The calendar, week/month views, reminders and moving current-time line remain intact.
+    const routeMap = L.map('collectionRouteMap').setView([12.8797, 121.7740], 5);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19, attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(routeMap);
+    let routeLayer = null;
+    function renderRouteMap() {
+      const selectedType = selected && selected.key ? TYPES[selected.key] : null;
+      const points = selectedType && Array.isArray(selectedType.route_points) ? selectedType.route_points : [];
+      $('routeMapSubtitle').textContent = selectedType
+        ? (selectedType.route_name || 'Collection route') + (selectedType.route_description ? ' — ' + selectedType.route_description : '')
+        : 'Select a collection from the calendar to view its route and collection stops.';
+      $('collectionRouteStops').innerHTML = points.length
+        ? '<ol>' + points.map((p, i) => '<li><span>' + (i + 1) + '</span><div><strong>' + esc(p.name || ('Stop ' + (i + 1))) + '</strong><small>' + Number(p.lat).toFixed(5) + ', ' + Number(p.lng).toFixed(5) + '</small></div></li>').join('') + '</ol>'
+        : '<p class="side-hint">No route has been mapped for this collection yet. Please check with your Barangay Hall.</p>';
+      if (routeLayer) { routeMap.removeLayer(routeLayer); routeLayer = null; }
+      if (points.length) {
+        const latlngs = points.map(p => [Number(p.lat), Number(p.lng)]);
+        const line = L.polyline(latlngs, { color: '#2f6b3b', weight: 5, opacity: 0.85 });
+        const markers = points.map((p, i) => L.marker([Number(p.lat), Number(p.lng)]).bindPopup('<strong>' + esc(p.name || ('Stop ' + (i + 1))) + '</strong>'));
+        routeLayer = L.featureGroup([line, ...markers]).addTo(routeMap);
+        routeMap.fitBounds(routeLayer.getBounds().pad(0.18));
+      } else {
+        routeMap.setView([12.8797, 121.7740], 5);
+      }
+      setTimeout(() => routeMap.invalidateSize(), 80);
+    }
+
     selected = nextOccurrence(today);
     renderAll();
+    renderRouteMap();
+    setInterval(() => { if (view === 'week') renderWeek(); }, 60000);
+    // Refresh the selected route whenever the calendar selection or displayed period changes.
+    ['calPrev','calNext','calToday','viewWeek','viewMonth','calBody','detailsCard'].forEach(id => {
+      const element = $(id);
+      if (element) element.addEventListener('click', () => setTimeout(renderRouteMap, 0));
+    });
   </script>
 </body>
 </html>

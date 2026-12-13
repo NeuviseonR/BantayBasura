@@ -45,3 +45,27 @@
     .pf-grid { grid-template-columns: 1fr; }
     .pf-actions { flex-direction: column-reverse; align-items: stretch; }
 }
+
+/* Barangay Leader profile additions; base profile layout is shared with residents/volunteers. */
+.leader-service-card { margin-top: 20px; }
+.leader-request-form { display: grid; gap: 16px; }
+.leader-request-form textarea { width: 100%; min-height: 110px; padding: 11px 13px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--dark-text); font: inherit; resize: vertical; }
+.leader-request-form textarea:focus { outline: 2px solid rgba(36, 89, 43, .16); border-color: var(--primary-color); }
+.leader-request-form [hidden] { display: none !important; }
+.leader-request-notice { display: flex; gap: 10px; align-items: flex-start; padding: 13px 15px; margin-bottom: 18px; border: 1px solid #ead8b5; border-radius: var(--radius-sm); background: #fff9ed; color: #79551b; font-size: .875rem; line-height: 1.5; }
+.leader-request-history { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--border-color); }
+.leader-request-history h4 { margin-bottom: 10px; font-size: .95rem; color: var(--dark-text); }
+.leader-request-item { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 7px 12px; padding: 14px 0; border-top: 1px solid var(--border-color); }
+.leader-request-item:first-of-type { border-top: 0; }
+.leader-request-item strong, .leader-request-item small { display: block; }
+.leader-request-item small { margin-top: 4px; color: var(--text-muted); font-size: .78rem; line-height: 1.5; }
+.leader-request-item p { grid-column: 1 / -1; margin: 0; color: var(--dark-text); font-size: .875rem; line-height: 1.55; white-space: pre-line; }
+.leader-request-status { align-self: start; padding: 5px 9px; border-radius: 30px; background: var(--bg-main); color: var(--text-muted); font-size: .72rem; font-weight: 700; white-space: nowrap; }
+.leader-request-status.pending { background: #fff4dc; color: #805b19; }
+.leader-request-status.approved { background: #e8f4e9; color: #24592b; }
+.leader-request-status.rejected { background: #fae9e7; color: #8f3128; }
+.leader-review-note { grid-column: 1 / -1; padding: 8px 10px; border-radius: 7px; background: var(--bg-main); }
+.leader-profile-stats { grid-template-columns: 1fr; }
+.leader-profile-stats > div { align-items: flex-start; }
+.barangay-volunteer-stats { margin-bottom: 18px; }
+@media (max-width: 768px) { .leader-request-item { grid-template-columns: 1fr; } .leader-request-status { justify-self: start; } }

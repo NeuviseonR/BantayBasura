@@ -230,3 +230,30 @@ Treat the existing CSS variables and component patterns as the starting point. R
 - The interface supports searching the conversation list, opening private chats, loading older messages, sending with Enter (Shift+Enter creates a line break), and periodic refresh for new messages.
 - The messaging interface uses the established Barangay Leader dashboard palette, Inter typography, white card surfaces, restrained borders, and responsive mobile layout.
 - This is database-backed polling, not WebSocket/live presence. Messages refresh periodically while the page is open.
+
+
+## 14. Shared actor profile pages
+
+- Resident, volunteer, and Barangay Leader profile pages should reuse the same profile visual language: `pf-banner`, `pf-layout`, `pf-card`, `pf-grid`, and `pf-*` form components.
+- Keep profile photos, initials fallback, personal information, password changes, and account details visually consistent across actors.
+- Role-specific information belongs in supporting cards, not in a completely different profile layout.
+- Barangay Leaders must not directly edit their assigned barangay from the personal profile. Transfers and resignations are requests that require administrative review.
+
+## 15. Barangay volunteer directory
+
+- The Barangay Leader Volunteer Directory should follow the Account Manager Account Directory table and filter layout.
+- The directory must show only accounts with the `volunteer` role assigned to the logged-in leader's barangay.
+- Keep search, filters, pagination, status labels, and CSV export consistent with the staff directory patterns.
+- Do not expose account-review decisions or allow leaders to approve volunteer applications, adjust points, or change account access from this directory. Those actions belong to the Account & Support Manager.
+
+## Collection Schedule Management (Database-Connected)
+- Barangay Leaders manage recurring collection schedules for their assigned barangay only.
+- A schedule includes title, waste categories, weekly collection days, start/end times, effective date range, accepted/rejected items, set-out instructions, contact information, and a mapped collection route.
+- Routes are drawn with Leaflet by adding ordered map points. At least a start and endpoint are required.
+- Leaders can publish, pause, edit, and archive schedules. Paused and archived schedules are not shown on resident/volunteer pages.
+- Leaders can publish one-off cancellation or rescheduling notices for holidays, severe weather, or service interruptions.
+- Resident and volunteer schedule pages share the same barangay-specific published schedules and Leaflet routes.
+- Preserve the existing week/month calendar, event detail panel, browser reminder preferences, and moving current-time indicator. These interface elements are populated from database records rather than sample arrays.
+- Do not reintroduce zones, collection teams, garbage-men assignments, or vehicle assignments. Collection schedules are scoped to barangays.
+- Use OpenStreetMap tiles through Leaflet with visible attribution. Map routes are user-entered coordinates; do not imply live vehicle tracking.
+- Keep the existing Inter typography, compact cards, borders, spacing, green/orange palette, and existing actor header/sidebar layouts.
