@@ -1,15 +1,14 @@
 @extends('layouts.staff')
 @section('content')
-    @php
-        $pageTitle = 'Account Ban Appeals';
-        $pageDescription = 'Independently review appeals against account bans and document the final decision.';
-        $headingAction = 'Ban appeal queue';
-        $headingActionIcon = 'fa-plus';
-        $headingActionMessage = 'This action is a static prototype and is not saved.';
-        $headers = ['Appeal ID', 'Account', 'Original decision', 'Submitted', 'Review status', 'Action'];
-        $rows = [['APL-00031', 'USR-00722 · J. Santos', 'Duplicate identity · Nov 18', 'Nov 23, 2026', '<span class="staff-status warning">Independent review pending</span>', '<button type="button" class="staff-row-action" data-demo-toast="Record details will be available after database integration.">Review <i class="fa-solid fa-arrow-up-right-from-square"></i></button>']];
-    @endphp
-    @include('staff.partials.page-heading')
-    @include('staff.partials.info-panel', ['infoIcon' => 'fa-scale-balanced', 'infoTitle' => 'Review guidance', 'infoText' => 'Check the submitted information carefully. Record a clear reason for every decision and keep the original history.'])
-    @include('staff.partials.data-table', ['tableTitle' => 'Account Ban Appeals', 'tableDescription' => 'Sample records for the dashboard prototype', 'rows' => $rows, 'headers' => $headers])
+@php
+$pageTitle = 'Account Ban Appeals';
+$pageDescription = 'Provide an independent review path for users challenging an account ban. Volunteer point disputes remain a separate Account Manager workflow.';
+$headingAction = null;
+$headers = ['Appeal ID', 'Account', 'Original decision', 'Submitted', 'Review status', 'Action'];
+$rows = [['APL-00031', 'USR-00722 · J. Santos', 'Duplicate identity · Nov 18', 'Nov 23, 2026', '<span class="staff-status warning">Independent review pending</span>', '<button type="button" class="staff-row-action" data-admin-open="appeal-031">Review <i class="fa-solid fa-arrow-up-right-from-square"></i></button>']];
+@endphp
+@include('staff.partials.page-heading')
+<div class="admin-context-grid"><article><i class="fa-solid fa-scale-balanced"></i><div><strong>Independent review</strong><p>The reviewer should not simply repeat the original decision.</p></div></article><article><i class="fa-solid fa-folder-open"></i><div><strong>Consider new evidence</strong><p>Review the original grounds and any additional information supplied.</p></div></article><article><i class="fa-solid fa-file-signature"></i><div><strong>Explain the outcome</strong><p>Provide a clear reason that can be retained with the appeal record.</p></div></article></div>
+@include('staff.partials.data-table', ['tableTitle' => 'Ban appeal queue', 'tableDescription' => 'Illustrative appeal record · select Review for the case summary', 'rows' => $rows, 'headers' => $headers])
+<template id="appeal-031"><div class="admin-detail-grid"><div><small>Appeal ID</small><strong>APL-00031</strong></div><div><small>Review status</small><strong class="staff-status warning">Independent review pending</strong></div><div><small>Account</small><strong>USR-00722 · J. Santos</strong></div><div><small>Original decision</small><strong>Permanent ban · Nov 18, 2026</strong></div><div><small>Submitted</small><strong>November 23, 2026</strong></div><div><small>Original reviewer</small><strong>Account Manager</strong></div></div><h3 class="admin-modal-section-title">Appeal statement</h3><p class="admin-modal-copy">The user disputes the duplicate-identity finding and requests reconsideration. The illustrative appeal asks the Administrator to review the original evidence and consider the additional explanation.</p><h3 class="admin-modal-section-title">Independent review checklist</h3><ul class="admin-check-list"><li>Read the original enforcement reason and evidence.</li><li>Review the appellant's explanation and any new supporting material.</li><li>Check whether the original decision followed the applicable process.</li><li>Decide whether to uphold, reverse, or return the case for further review.</li><li>Write a clear outcome reason.</li></ul><div class="admin-modal-callout warning">An appeal outcome should be independent, documented, and communicated to the affected account holder. This sample action will not change account access.</div><div class="admin-modal-actions"><button class="staff-button staff-button-primary" data-admin-demo-action="Appeal APL-00031 marked upheld in this preview only.">Preview: uphold ban</button><button class="staff-button staff-button-outline" data-admin-demo-action="Appeal APL-00031 marked granted in this preview only.">Preview: grant appeal</button><button class="staff-button staff-button-outline" data-admin-demo-action="Appeal APL-00031 returned for more information in this preview only.">Request more information</button></div></template>
 @endsection

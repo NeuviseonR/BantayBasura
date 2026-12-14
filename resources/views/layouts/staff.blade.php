@@ -152,6 +152,19 @@
             </div>
         </main>
     </div>
+    @if ($actor === 'administrator')
+        <div class="admin-prototype-modal" id="adminPrototypeModal" aria-hidden="true">
+            <div class="admin-prototype-backdrop" data-admin-close></div>
+            <section class="admin-prototype-dialog" role="dialog" aria-modal="true" aria-labelledby="adminPrototypeTitle">
+                <header class="admin-prototype-modal-header">
+                    <div><span class="staff-eyebrow">ADMINISTRATOR WORKSPACE · PREVIEW</span><h2 id="adminPrototypeTitle">Details</h2></div>
+                    <button type="button" class="admin-prototype-close" data-admin-close aria-label="Close details"><i class="fa-solid fa-xmark"></i></button>
+                </header>
+                <div class="admin-prototype-modal-content" id="adminPrototypeContent"></div>
+                <footer class="admin-prototype-modal-footer"><span><i class="fa-solid fa-flask"></i> Preview only — changes are not saved.</span><button type="button" class="staff-button staff-button-outline staff-button-small" data-admin-close>Close</button></footer>
+            </section>
+        </div>
+    @endif
     <div class="staff-toast" id="staffToast" role="status" aria-live="polite"></div>
     @stack('scripts')
 </body>
